@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html class="light" lang="zh-Hant">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>自習室 | 管理儀表板</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "forest-green": "#2D5A27",
+          "wood-brown": "#8B4513",
+          "soft-beige": "#F5F5DC",
+          "moss-green": "#4F7942",
+          "leaf-green": "#74B72E",
+          "earth-dark": "#3E2723",
+          "primary": "#2D5A27",
+          "primary-container": "#E8F5E9",
+          "on-primary-container": "#1B301A",
+          "secondary": "#8B4513",
+          "secondary-container": "#F0E6D2",
+          "on-secondary-container": "#3E2723",
+          "background": "#F5F5DC",
+          "surface": "#FDFDF5",
+          "surface-container": "#EFEBE0",
+          "surface-container-high": "#E7E2D1",
+          "surface-container-low": "#F9F8F0",
+          "on-background": "#2D2926",
+          "on-surface": "#2D2926",
+          "outline": "#7D7468",
+          "outline-variant": "#C8C2B7"
+        },
+        fontFamily: {
+          "headline": ["Noto Sans TC", "Plus Jakarta Sans"],
+          "body": ["Noto Sans TC", "Inter"],
+          "label": ["Noto Sans TC", "Work Sans"]
+        },
+        borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "2xl": "1rem", "3xl": "1.5rem", "full": "9999px"},
+      },
+    },
+  }
+</script>
+<style>
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+  }
+  body {
+    background-color: #F5F5DC;
+    background-image: radial-gradient(#E8E8CF 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  @media (max-width: 640px) {
+    .calendar-grid { gap: 4px; }
+    .calendar-day { min-height: 80px; }
+  }
+  .tab-btn.active {
+    color: #2D5A27;
+    border-bottom: 3px solid #2D5A27;
+    font-weight: 700;
+  }
+  .tab-btn {
+    color: #4F7942;
+    border-bottom: 3px solid transparent;
+  }
+</style>
+</head>
+<body class="bg-background text-on-background font-body min-h-screen flex flex-col">
+
+<!-- Top Navigation Bar -->
+<nav class="bg-surface/90 backdrop-blur-md border-b border-outline-variant/30 sticky top-0 z-50">
+  <div class="flex justify-between items-center w-full px-4 md:px-8 py-4 max-w-[1440px] mx-auto">
+    <div class="flex items-center gap-3">
+      <button class="md:hidden p-2 text-forest-green" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')">
+        <span class="material-symbols-outlined text-2xl">menu</span>
+      </button>
+      <div class="text-xl md:text-2xl font-bold text-forest-green flex items-center gap-2 font-headline">
+        <span class="material-symbols-outlined text-2xl md:text-3xl">nature_people</span>
+        <span class="hidden sm:inline">自習室</span>
+      </div>
+    </div>
+    <div class="hidden md:flex gap-8 items-center font-bold text-base">
+      <a class="text-moss-green hover:text-forest-green transition-colors duration-300" href="/">首頁</a>
+      <a class="text-forest-green border-b-2 border-forest-green pb-1" href="/admin">儀表板</a>
+      <a class="text-moss-green hover:text-forest-green transition-colors duration-300" href="/admin/logs">紀錄</a>
+      <a class="text-moss-green hover:text-forest-green transition-colors duration-300" href="/admin/accounts">帳號管理</a>
+    </div>
+    <div class="flex items-center gap-2 md:gap-4">
+      <a href="/auth/logout" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline-variant/30 hover:bg-red-50 hover:border-red-200 transition-colors text-moss-green hover:text-red-600" title="登出">
+        <span class="material-symbols-outlined text-lg">logout</span>
+        <span class="text-xs font-bold hidden sm:inline">登出</span>
+      </a>
+    </div>
+  </div>
+  <!-- Mobile Menu -->
+  <div class="hidden absolute top-full left-0 w-full bg-surface border-b border-outline-variant/30 md:hidden z-40" id="mobile-menu">
+    <div class="flex flex-col p-4 gap-4">
+      <a class="flex items-center gap-3 py-3 px-4 text-moss-green hover:bg-primary-container rounded-xl" href="/">
+        <span class="material-symbols-outlined">home</span> 首頁
+      </a>
+      <a class="flex items-center gap-3 py-3 px-4 text-forest-green bg-primary-container rounded-xl font-bold" href="/admin">
+        <span class="material-symbols-outlined">dashboard</span> 儀表板
+      </a>
+      <a class="flex items-center gap-3 py-3 px-4 text-moss-green hover:bg-primary-container rounded-xl" href="/admin/logs">
+        <span class="material-symbols-outlined">history</span> 紀錄
+      </a>
+      <a class="flex items-center gap-3 py-3 px-4 text-moss-green hover:bg-primary-container rounded-xl" href="/admin/accounts">
+        <span class="material-symbols-outlined">manage_accounts</span> 帳號管理
+      </a>
+      <hr class="border-outline-variant/20"/>
+      <div class="px-4 py-2 flex items-center gap-3">
+        <span class="material-symbols-outlined text-forest-green text-3xl">account_circle</span>
+        <div class="text-sm">
+          <p class="font-bold text-forest-green">{{ current_user.name }}</p>
+          <p class="text-xs text-wood-brown/60">管理員</p>
+        </div>
+      </div>
+      <a class="flex items-center gap-3 py-3 px-4 text-red-600 hover:bg-red-50 rounded-xl" href="/auth/logout">
+        <span class="material-symbols-outlined">logout</span> 登出
+      </a>
+    </div>
+  </div>
+</nav>
+
+<div class="flex flex-1 max-w-[1440px] mx-auto w-full">
+  <!-- Sidebar -->
+  <aside class="hidden lg:flex h-[calc(100vh-80px)] w-64 flex-col gap-2 py-6 bg-surface-container/50 border-r border-outline-variant/20 sticky top-20 font-body text-sm">
+    <div class="px-6 mb-8">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="material-symbols-outlined text-forest-green text-4xl">account_circle</span>
+        <div>
+          <p class="font-bold text-forest-green">{{ current_user.name }}</p>
+          <p class="text-xs text-wood-brown/70">管理員儀表板</p>
+        </div>
+      </div>
+    </div>
+    <nav class="flex flex-col gap-1 flex-1">
+      <a class="flex items-center gap-3 py-3 px-6 text-moss-green hover:bg-primary-container rounded-r-full mr-4 transition-all" href="/">
+        <span class="material-symbols-outlined">calendar_month</span>
+        預約管理
+      </a>
+      <a class="flex items-center gap-3 py-3 px-6 bg-forest-green text-white rounded-r-full mr-4 font-bold transition-all" href="/admin">
+        <span class="material-symbols-outlined">dashboard</span>
+        儀表板
+      </a>
+      <a class="flex items-center gap-3 py-3 px-6 text-moss-green hover:bg-primary-container rounded-r-full mr-4 transition-all" href="/admin/logs">
+        <span class="material-symbols-outlined">history</span>
+        紀錄
+      </a>
+      <a class="flex items-center gap-3 py-3 px-6 text-moss-green hover:bg-primary-container rounded-r-full mr-4 transition-all" href="/admin/accounts">
+        <span class="material-symbols-outlined">manage_accounts</span>
+        帳號管理
+      </a>
+    </nav>
+    <div class="px-6 mt-auto">
+      <a class="flex items-center gap-3 py-3 px-2 text-moss-green hover:text-red-600 transition-colors" href="/auth/logout">
+        <span class="material-symbols-outlined">logout</span>
+        登出
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 p-4 md:p-8 lg:p-12 overflow-x-hidden">
+    <header class="mb-8 md:mb-12">
+      <h1 class="text-3xl md:text-4xl font-extrabold font-headline text-forest-green tracking-tight mb-2">管理儀表板</h1>
+      <p class="text-wood-brown/80 max-w-md text-sm md:text-base">總覽借用狀態、通知紀錄與報到裝置管理。</p>
+    </header>
+
+    <!-- Tabs -->
+    <div class="flex border-b border-outline-variant/30 mb-6 gap-2 overflow-x-auto hide-scrollbar">
+      <button class="tab-btn active px-4 md:px-6 py-3 text-sm md:text-base whitespace-nowrap transition-colors" data-tab="overview" onclick="switchTab('overview')">
+        <span class="material-symbols-outlined text-sm align-middle mr-1">visibility</span>借用總覽
+      </button>
+      <button class="tab-btn px-4 md:px-6 py-3 text-sm md:text-base whitespace-nowrap transition-colors" data-tab="notifications" onclick="switchTab('notifications')">
+        <span class="material-symbols-outlined text-sm align-middle mr-1">notifications</span>通知紀錄
+      </button>
+      <button class="tab-btn px-4 md:px-6 py-3 text-sm md:text-base whitespace-nowrap transition-colors" data-tab="device" onclick="switchTab('device')">
+        <span class="material-symbols-outlined text-sm align-middle mr-1">devices</span>報到裝置管理
+      </button>
+    </div>
+
+    <!-- Tab 1: 借用總覽 -->
+    <div id="tab-overview">
+      <!-- Month Switcher -->
+      <div class="flex items-center justify-end mb-6">
+        <div class="flex items-center bg-white/60 p-1.5 rounded-full shadow-sm border border-outline-variant/30">
+          <button class="p-2 hover:bg-primary-container rounded-full transition-colors text-forest-green" onclick="prevMonth()">
+            <span class="material-symbols-outlined">chevron_left</span>
+          </button>
+          <span id="monthLabel" class="px-4 md:px-6 font-headline font-bold text-forest-green whitespace-nowrap"></span>
+          <button class="p-2 hover:bg-primary-container rounded-full transition-colors text-forest-green" onclick="nextMonth()">
+            <span class="material-symbols-outlined">chevron_right</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Calendar -->
+      <section class="bg-white/80 rounded-2xl md:rounded-3xl p-3 md:p-6 shadow-sm border border-outline-variant/20">
+        <div class="calendar-grid mb-2 md:mb-4">
+          <div class="text-center font-label text-[10px] md:text-xs font-bold uppercase tracking-widest text-wood-brown/60 py-2">一</div>
+          <div class="text-center font-label text-[10px] md:text-xs font-bold uppercase tracking-widest text-wood-brown/60 py-2">二</div>
+          <div class="text-center font-label text-[10px] md:text-xs font-bold uppercase tracking-widest text-wood-brown/60 py-2">三</div>
+          <div class="text-center font-label text-[10px] md:text-xs font-bold uppercase tracking-widest text-wood-brown/60 py-2">四</div>
+          <div class="text-center font-label text-[10px] md:text-xs font-bold uppercase tracking-widest text-wood-brown/60 py-2">五</div>
+          <div class="text-center font-label text-[10px] md:text-xs font-bold uppercase tracking-widest text-secondary/60 py-2">六</div>
+          <div class="text-center font-label text-[10px] md:text-xs font-bold uppercase tracking-widest text-secondary/60 py-2">日</div>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+      </section>
+    </div>
+
+    <!-- Tab 2: 通知紀錄 -->
+    <div id="tab-notifications" class="hidden">
+      <div class="bg-white/80 rounded-2xl md:rounded-3xl p-4 md:p-6 shadow-sm border border-outline-variant/20">
+        <div id="notificationList" class="space-y-3">
+          <p class="text-center text-moss-green py-8">載入中...</p>
+        </div>
+        <div class="flex items-center justify-between mt-6" id="notifPagination"></div>
+      </div>
+    </div>
+
+    <!-- Tab 3: 報到裝置管理 -->
+    <div id="tab-device" class="hidden">
+      <div class="grid gap-6 md:grid-cols-2">
+        <!-- Device Status Card -->
+        <div class="bg-white/80 rounded-2xl md:rounded-3xl p-6 shadow-sm border border-outline-variant/20">
+          <h3 class="font-headline font-bold text-forest-green text-lg mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined">info</span>裝置狀態
+          </h3>
+          <div id="deviceStatus" class="space-y-3">
+            <p class="text-moss-green">載入中...</p>
+          </div>
+        </div>
+
+        <!-- Device Actions -->
+        <div class="space-y-6">
+          <!-- Set/Update Credentials -->
+          <div class="bg-white/80 rounded-2xl md:rounded-3xl p-6 shadow-sm border border-outline-variant/20">
+            <h3 class="font-headline font-bold text-forest-green text-lg mb-4 flex items-center gap-2">
+              <span class="material-symbols-outlined">key</span>設定帳號密碼
+            </h3>
+            <div class="space-y-3">
+              <input type="text" id="deviceUsername" placeholder="帳號" class="w-full rounded-lg border-outline-variant/50 text-sm px-3 py-2.5 focus:ring-forest-green focus:border-forest-green"/>
+              <input type="password" id="devicePassword" placeholder="密碼" class="w-full rounded-lg border-outline-variant/50 text-sm px-3 py-2.5 focus:ring-forest-green focus:border-forest-green"/>
+              <button onclick="saveDeviceCredentials()" class="w-full py-2.5 bg-forest-green text-white rounded-full font-bold text-sm hover:bg-moss-green transition-colors active:scale-95">儲存</button>
+            </div>
+          </div>
+
+          <!-- Reset Password -->
+          <div class="bg-white/80 rounded-2xl md:rounded-3xl p-6 shadow-sm border border-outline-variant/20">
+            <h3 class="font-headline font-bold text-forest-green text-lg mb-4 flex items-center gap-2">
+              <span class="material-symbols-outlined">lock_reset</span>重設密碼
+            </h3>
+            <div class="space-y-3">
+              <input type="password" id="deviceNewPassword" placeholder="新密碼" class="w-full rounded-lg border-outline-variant/50 text-sm px-3 py-2.5 focus:ring-forest-green focus:border-forest-green"/>
+              <button onclick="resetDevicePassword()" class="w-full py-2.5 bg-wood-brown text-white rounded-full font-bold text-sm hover:bg-wood-brown/80 transition-colors active:scale-95">重設密碼</button>
+            </div>
+          </div>
+
+          <!-- Force Logout -->
+          <div class="bg-white/80 rounded-2xl md:rounded-3xl p-6 shadow-sm border border-outline-variant/20">
+            <h3 class="font-headline font-bold text-forest-green text-lg mb-4 flex items-center gap-2">
+              <span class="material-symbols-outlined">power_settings_new</span>強制登出
+            </h3>
+            <button onclick="forceLogoutDevice()" class="w-full py-2.5 bg-red-700 text-white rounded-full font-bold text-sm hover:bg-red-800 transition-colors active:scale-95">強制登出裝置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Day Detail Modal -->
+<div class="fixed inset-0 z-[60] flex items-center justify-center p-0 sm:p-4 md:p-8 hidden" id="dayModal">
+  <div class="absolute inset-0 bg-earth-dark/60 backdrop-blur-sm" onclick="closeDayModal()"></div>
+  <div class="relative w-full h-full sm:h-auto sm:max-w-5xl sm:max-h-[90vh] bg-surface sm:rounded-[32px] shadow-2xl overflow-hidden flex flex-col border-none sm:border border-outline-variant/30">
+    <div class="p-6 md:p-8 pb-4 flex justify-between items-center bg-surface sticky top-0 z-20">
+      <div>
+        <h2 class="text-2xl md:text-3xl font-extrabold font-headline text-forest-green">借用總覽</h2>
+        <p class="text-wood-brown font-bold text-xs md:text-sm uppercase tracking-wider mt-1" id="dayModalDateLabel"></p>
+      </div>
+      <button class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-surface-container-high flex items-center justify-center text-forest-green hover:bg-secondary-container transition-colors active:scale-90" onclick="closeDayModal()">
+        <span class="material-symbols-outlined text-2xl">close</span>
+      </button>
+    </div>
+    <div class="flex-1 overflow-auto px-4 md:px-8 py-4 hide-scrollbar">
+      <div class="min-w-[600px]">
+        <table class="w-full border-separate border-spacing-x-1 border-spacing-y-2">
+          <thead id="dayModalHead"></thead>
+          <tbody id="dayModalBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Photo Viewer Modal -->
+<div class="fixed inset-0 z-[70] flex items-center justify-center p-4 hidden" id="photoModal">
+  <div class="absolute inset-0 bg-earth-dark/60 backdrop-blur-sm" onclick="closePhotoModal()"></div>
+  <div class="relative bg-surface rounded-[24px] shadow-2xl p-4 md:p-6 max-w-lg w-full border border-outline-variant/30">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-lg font-bold font-headline text-forest-green">報離照片</h3>
+      <button class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-forest-green hover:bg-secondary-container transition-colors" onclick="closePhotoModal()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="flex items-center justify-center min-h-[200px]" id="photoContainer">
+      <p class="text-moss-green">載入中...</p>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="fixed inset-0 z-[80] flex items-center justify-center p-4 hidden" id="confirmModal">
+  <div class="absolute inset-0 bg-earth-dark/60 backdrop-blur-sm" onclick="closeConfirmModal()"></div>
+  <div class="relative bg-surface rounded-[24px] shadow-2xl p-6 md:p-8 max-w-md w-full border border-outline-variant/30">
+    <h3 class="text-xl font-bold font-headline text-forest-green mb-3" id="confirmTitle">確認操作</h3>
+    <p class="text-sm text-on-surface mb-6 leading-relaxed" id="confirmBody"></p>
+    <div class="flex justify-end gap-3">
+      <button class="px-5 py-2.5 rounded-full font-bold text-forest-green hover:bg-surface-container-high transition-colors" onclick="closeConfirmModal()">取消</button>
+      <button class="px-5 py-2.5 rounded-full font-bold text-white bg-red-700 hover:bg-red-800 transition-colors" id="confirmBtn" onclick="confirmAction()">確認</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-forest-green text-white px-6 py-3 rounded-full font-bold text-sm shadow-lg z-[90] transition-all duration-300 opacity-0 pointer-events-none" id="toast"></div>
+
+<!-- Footer -->
+<footer class="bg-surface-container/50 w-full mt-auto py-8 md:py-12 border-t border-outline-variant/20">
+  <div class="flex flex-col items-center justify-center gap-4 w-full px-8 max-w-[1440px] mx-auto text-center">
+    <div class="text-forest-green font-bold font-headline text-base md:text-lg">自習室預約系統</div></div>
+</footer>
+
+<script>
+(function() {
+  // ========== DATA FROM FLASK ==========
+  const ROOMS = [
+    {% for room in rooms %}
+    { id: {{ room.id }}, name: "{{ room.name }}" }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ];
+  const TIME_SLOTS = [
+    {% for slot in time_slots %}
+    { id: {{ slot.id }}, slot_number: {{ slot.slot_number }}, label: "{{ slot.label }}", start_time: "{{ slot.start_time }}", end_time: "{{ slot.end_time }}" }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ];
+
+  // ========== STATE ==========
+  const now = new Date();
+  let currentYear = now.getFullYear();
+  let currentMonth = now.getMonth() + 1;
+  let calendarData = {};
+  let pendingConfirmFn = null;
+  let notifPage = 1;
+
+  // ========== INIT ==========
+  updateMonthLabel();
+  fetchMonthData();
+
+  // ========== TAB SWITCHING ==========
+  window.switchTab = function(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(function(btn) {
+      btn.classList.remove('active');
+      if (btn.dataset.tab === tabName) btn.classList.add('active');
+    });
+    document.getElementById('tab-overview').classList.toggle('hidden', tabName !== 'overview');
+    document.getElementById('tab-notifications').classList.toggle('hidden', tabName !== 'notifications');
+    document.getElementById('tab-device').classList.toggle('hidden', tabName !== 'device');
+
+    if (tabName === 'notifications') {
+      notifPage = 1;
+      fetchNotifications();
+    } else if (tabName === 'device') {
+      fetchDeviceStatus();
+    }
+  };
+
+  // ========== MONTH NAVIGATION ==========
+  window.prevMonth = function() {
+    currentMonth--;
+    if (currentMonth < 1) { currentMonth = 12; currentYear--; }
+    updateMonthLabel();
+    fetchMonthData();
+  };
+
+  window.nextMonth = function() {
+    currentMonth++;
+    if (currentMonth > 12) { currentMonth = 1; currentYear++; }
+    updateMonthLabel();
+    fetchMonthData();
+  };
+
+  function updateMonthLabel() {
+    document.getElementById('monthLabel').textContent = currentYear + '\u5E74 ' + String(currentMonth).padStart(2, '0') + '\u6708';
+  }
+
+  // ========== FETCH MONTHLY DATA ==========
+  function fetchMonthData() {
+    calendarData = {};
+    let completed = 0;
+    const total = ROOMS.length;
+
+    if (total === 0) { renderCalendar(); return; }
+
+    ROOMS.forEach(function(room) {
+      fetch('/api/admin/bookings-detail?room_id=' + room.id + '&year=' + currentYear + '&month=' + currentMonth)
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (data.dates) {
+            data.dates.forEach(function(dayInfo) {
+              if (!calendarData[dayInfo.date]) {
+                calendarData[dayInfo.date] = { is_weekend: dayInfo.is_weekend, bookingCount: 0, totalSlots: 0, openSlots: 0 };
+              }
+              if (dayInfo.slots) {
+                dayInfo.slots.forEach(function(slot) {
+                  calendarData[dayInfo.date].totalSlots++;
+                  if (slot.is_open) calendarData[dayInfo.date].openSlots++;
+                  if (slot.booking) calendarData[dayInfo.date].bookingCount++;
+                });
+              }
+            });
+          }
+          completed++;
+          if (completed === total) renderCalendar();
+        })
+        .catch(function() {
+          completed++;
+          if (completed === total) renderCalendar();
+        });
+    });
+  }
+
+  // ========== RENDER CALENDAR ==========
+  function renderCalendar() {
+    const grid = document.getElementById('calendarGrid');
+    grid.innerHTML = '';
+
+    const firstDay = new Date(currentYear, currentMonth - 1, 1);
+    let startWeekday = (firstDay.getDay() + 6) % 7;
+    const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
+    const todayStr = getTodayStr();
+
+    for (let i = 0; i < startWeekday; i++) {
+      const blank = document.createElement('div');
+      blank.className = 'calendar-day h-20 md:h-40 bg-surface-container-low/30 rounded-lg md:rounded-2xl opacity-40';
+      grid.appendChild(blank);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateStr = currentYear + '-' + String(currentMonth).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+      const weekday = (new Date(currentYear, currentMonth - 1, day).getDay() + 6) % 7;
+      const isWeekend = weekday >= 5;
+      const isToday = dateStr === todayStr;
+      const info = calendarData[dateStr];
+      const bookingCount = info ? info.bookingCount : 0;
+      const totalSlots = info ? info.totalSlots : 0;
+      const openSlots = info ? info.openSlots : 0;
+      const isFull = totalSlots > 0 && bookingCount >= openSlots && openSlots > 0;
+
+      const cell = document.createElement('div');
+      cell.className = 'calendar-day h-20 md:h-40 ';
+
+      if (isWeekend) {
+        cell.className += 'bg-surface-container-low/30 rounded-lg md:rounded-2xl opacity-40 cursor-not-allowed p-2 md:p-3';
+      } else if (isToday) {
+        cell.className += 'bg-secondary-container rounded-lg md:rounded-2xl p-2 md:p-3 border-2 border-wood-brown/20 group hover:translate-y-[-2px] transition-all cursor-pointer';
+      } else if (isFull) {
+        cell.className += 'bg-primary-container rounded-lg md:rounded-2xl p-2 md:p-3 border-2 border-forest-green/20 cursor-pointer group hover:translate-y-[-2px] transition-all';
+      } else {
+        cell.className += 'bg-surface-container-low rounded-lg md:rounded-2xl p-2 md:p-3 group hover:bg-forest-green transition-all cursor-pointer border border-transparent hover:border-forest-green';
+      }
+
+      let html = '';
+      if (isToday) {
+        html += '<div class="flex justify-between items-start">';
+        html += '<span class="font-headline font-bold text-sm md:text-lg text-wood-brown">' + String(day).padStart(2, '0') + '</span>';
+        html += '<span class="text-[8px] md:text-[10px] bg-wood-brown text-white px-1.5 md:px-2 py-0.5 rounded-full font-bold whitespace-nowrap">\u4ECA\u5929</span>';
+        html += '</div>';
+      } else if (isWeekend) {
+        html += '<span class="font-headline font-bold text-sm md:text-lg text-on-surface/30">' + String(day).padStart(2, '0') + '</span>';
+      } else if (isFull) {
+        html += '<span class="font-headline font-bold text-sm md:text-lg text-forest-green">' + String(day).padStart(2, '0') + '</span>';
+        html += '<div class="mt-1 md:mt-2 text-[8px] md:text-[10px] text-forest-green font-bold">\u5168\u6EFF</div>';
+      } else {
+        html += '<span class="font-headline font-bold text-sm md:text-lg text-forest-green group-hover:text-white">' + String(day).padStart(2, '0') + '</span>';
+      }
+
+      if (!isWeekend && !isFull && bookingCount > 0) {
+        var dotCount = Math.min(bookingCount, 4);
+        html += '<div class="mt-1 md:mt-2 flex flex-wrap gap-0.5 md:gap-1">';
+        for (let d = 0; d < dotCount; d++) {
+          html += '<span class="w-1 md:w-1.5 h-1 md:h-1.5 rounded-full bg-wood-brown group-hover:bg-white"></span>';
+        }
+        html += '</div>';
+        if (bookingCount > 4) {
+          html += '<div class="hidden md:block mt-1 text-[10px] font-bold text-moss-green group-hover:text-white">' + bookingCount + ' \u7B46</div>';
+        }
+      }
+
+      cell.innerHTML = html;
+
+      if (!isWeekend) {
+        (function(ds) {
+          cell.addEventListener('click', function() { openDayModal(ds); });
+        })(dateStr);
+      }
+
+      grid.appendChild(cell);
+    }
+
+    const totalCells = startWeekday + daysInMonth;
+    const remainder = totalCells % 7;
+    if (remainder > 0) {
+      for (let i = 0; i < 7 - remainder; i++) {
+        const blank = document.createElement('div');
+        blank.className = 'calendar-day h-20 md:h-40 bg-surface-container-low/30 rounded-lg md:rounded-2xl opacity-40';
+        grid.appendChild(blank);
+      }
+    }
+  }
+
+  // ========== DAY DETAIL MODAL ==========
+  window.openDayModal = function(dateStr) {
+    const parts = dateStr.split('-');
+    document.getElementById('dayModalDateLabel').textContent = parts[0] + '\u5E74 ' + parts[1] + '\u6708 ' + parts[2] + '\u65E5';
+
+    const thead = document.getElementById('dayModalHead');
+    let headHtml = '<tr><th class="sticky top-0 bg-surface z-10 p-2"></th>';
+    ROOMS.forEach(function(room) {
+      headHtml += '<th class="sticky top-0 bg-surface z-10 p-2 font-headline font-bold text-forest-green text-center text-sm">' + escHtml(room.name) + '</th>';
+    });
+    headHtml += '</tr>';
+    thead.innerHTML = headHtml;
+
+    document.getElementById('dayModalBody').innerHTML = '<tr><td colspan="' + (ROOMS.length + 1) + '" class="text-center py-8 text-moss-green">\u8F09\u5165\u4E2D...</td></tr>';
+    document.getElementById('dayModal').classList.remove('hidden');
+
+    let completed = 0;
+    let roomsData = {};
+
+    ROOMS.forEach(function(room) {
+      fetch('/api/admin/bookings-detail?room_id=' + room.id + '&year=' + parseInt(parts[0]) + '&month=' + parseInt(parts[1]))
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (data.dates) {
+            const dayData = data.dates.find(function(d) { return d.date === dateStr; });
+            roomsData[room.id] = dayData ? (dayData.slots || []) : [];
+          } else {
+            roomsData[room.id] = [];
+          }
+          completed++;
+          if (completed === ROOMS.length) renderDayModalTable(roomsData, dateStr);
+        })
+        .catch(function() {
+          roomsData[room.id] = [];
+          completed++;
+          if (completed === ROOMS.length) renderDayModalTable(roomsData, dateStr);
+        });
+    });
+  };
+
+  function renderDayModalTable(roomsData, dateStr) {
+    const tbody = document.getElementById('dayModalBody');
+    let html = '';
+
+    TIME_SLOTS.forEach(function(slot, idx) {
+      const rowBg = idx % 2 === 0 ? 'bg-surface-container-low/50' : 'bg-white';
+      html += '<tr class="' + rowBg + '">';
+      html += '<td class="p-2 text-[10px] md:text-xs font-bold text-moss-green whitespace-nowrap leading-tight">';
+      html += escHtml(slot.start_time) + '-' + escHtml(slot.end_time);
+      html += '<br/><span class="text-[8px] md:text-[10px] opacity-70">' + escHtml(slot.label) + '</span>';
+      html += '</td>';
+
+      ROOMS.forEach(function(room) {
+        const roomSlots = roomsData[room.id] || [];
+        const slotData = roomSlots.find(function(s) { return s.slot_id === slot.id; });
+        html += '<td class="p-1">';
+
+        if (!slotData) {
+          html += '<div class="w-full h-16 md:h-20 rounded-lg bg-surface-container-high/50 flex items-center justify-center opacity-50"><span class="text-[10px] text-on-surface/40">\u7121\u8CC7\u6599</span></div>';
+        } else if (!slotData.is_open) {
+          html += '<div class="w-full h-16 md:h-20 rounded-lg bg-surface-container-high flex items-center justify-center">';
+          html += '<span class="material-symbols-outlined text-sm text-on-surface/40">lock</span>';
+          html += '</div>';
+        } else if (slotData.booking) {
+          const b = slotData.booking;
+          const roleBadge = getRoleBadge(b.user_role);
+          let cellClass = 'bg-forest-green/10 border border-forest-green/20';
+
+          html += '<div class="w-full min-h-[4rem] md:min-h-[5rem] rounded-lg p-2 flex flex-col gap-1 ' + cellClass + '">';
+          html += '<div class="flex items-center gap-1 flex-wrap">';
+          html += '<span class="text-[10px] md:text-xs font-bold text-forest-green truncate">' + escHtml(b.user_name) + '</span>';
+          html += roleBadge;
+          html += '</div>';
+
+          if (b.user_role === 'student') {
+            if (b.check_in_at) {
+              const ciTime = new Date(b.check_in_at).toLocaleTimeString('zh-TW', {hour:'2-digit', minute:'2-digit'});
+              html += '<div class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-green-500"></span><span class="text-[9px] text-green-700 font-bold">\u5DF2\u5831\u5230 ' + ciTime + '</span></div>';
+            }
+            if (b.check_out_at) {
+              const coTime = new Date(b.check_out_at).toLocaleTimeString('zh-TW', {hour:'2-digit', minute:'2-digit'});
+              html += '<div class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span><span class="text-[9px] text-blue-700 font-bold">\u5DF2\u5831\u96E2 ' + coTime + '</span></div>';
+            }
+            if (b.has_photo) {
+              html += '<button onclick="event.stopPropagation();viewPhoto(' + b.id + ')" class="flex items-center gap-1 text-[9px] text-wood-brown hover:text-forest-green transition-colors mt-0.5">';
+              html += '<span class="material-symbols-outlined" style="font-size:14px">photo_camera</span><span>\u6AA2\u8996\u7167\u7247</span>';
+              html += '</button>';
+            }
+            if (!b.check_in_at && isSlotWindowPassed(dateStr, slot.end_time)) {
+              html += '<div class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span><span class="text-[9px] text-red-600 font-bold">\u672A\u5831\u5230</span></div>';
+            }
+          }
+
+          html += '</div>';
+        } else {
+          html += '<div class="w-full h-16 md:h-20 rounded-lg bg-surface-container-low/50 border border-outline-variant/20 flex items-center justify-center">';
+          html += '<span class="text-[10px] text-on-surface/30">\u7A7A</span>';
+          html += '</div>';
+        }
+
+        html += '</td>';
+      });
+
+      html += '</tr>';
+    });
+
+    tbody.innerHTML = html;
+  }
+
+  function getRoleBadge(role) {
+    if (role === 'admin') {
+      return '<span class="text-[8px] px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 font-bold">\u7BA1\u7406\u54E1</span>';
+    } else if (role === 'teacher') {
+      return '<span class="text-[8px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 font-bold">\u8001\u5E2B</span>';
+    } else if (role === 'student') {
+      return '<span class="text-[8px] px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 font-bold">\u5B78\u751F</span>';
+    }
+    return '';
+  }
+
+  function isSlotWindowPassed(dateStr, endTime) {
+    const nowDate = new Date();
+    const parts = endTime.split(':');
+    const slotEnd = new Date(dateStr + 'T' + endTime.padStart(5, '0') + ':00');
+    return nowDate > slotEnd;
+  }
+
+  window.closeDayModal = function() {
+    document.getElementById('dayModal').classList.add('hidden');
+  };
+
+  // ========== PHOTO VIEWER ==========
+  window.viewPhoto = function(bookingId) {
+    document.getElementById('photoContainer').innerHTML = '<p class="text-moss-green">\u8F09\u5165\u4E2D...</p>';
+    document.getElementById('photoModal').classList.remove('hidden');
+
+    fetch('/api/admin/checkout-photo/' + bookingId)
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.photo) {
+          let src = data.photo;
+          if (!src.startsWith('data:')) {
+            src = 'data:image/jpeg;base64,' + src;
+          }
+          document.getElementById('photoContainer').innerHTML = '<img src="' + src + '" class="max-w-full max-h-[60vh] rounded-xl object-contain" alt="\u5831\u96E2\u7167\u7247"/>';
+        } else {
+          document.getElementById('photoContainer').innerHTML = '<p class="text-red-600">' + (data.error || '\u7121\u7167\u7247') + '</p>';
+        }
+      })
+      .catch(function() {
+        document.getElementById('photoContainer').innerHTML = '<p class="text-red-600">\u8F09\u5165\u5931\u6557</p>';
+      });
+  };
+
+  window.closePhotoModal = function() {
+    document.getElementById('photoModal').classList.add('hidden');
+  };
+
+  // ========== NOTIFICATIONS ==========
+  function fetchNotifications() {
+    const container = document.getElementById('notificationList');
+    container.innerHTML = '<p class="text-center text-moss-green py-8">\u8F09\u5165\u4E2D...</p>';
+
+    fetch('/api/admin/checkin-notifications?page=' + notifPage + '&per_page=15')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!data.notifications || data.notifications.length === 0) {
+          container.innerHTML = '<p class="text-center text-moss-green/60 py-8">\u6C92\u6709\u901A\u77E5\u7D00\u9304</p>';
+          document.getElementById('notifPagination').innerHTML = '';
+          return;
+        }
+
+        let html = '';
+        data.notifications.forEach(function(n) {
+          const isNoCheckin = n.type === 'no_checkin';
+          const badgeBg = isNoCheckin ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700';
+          const badgeText = isNoCheckin ? '\u672A\u5831\u5230' : '\u672A\u5831\u96E2';
+          const icon = isNoCheckin ? 'error' : 'warning';
+          const createdAt = n.created_at ? new Date(n.created_at).toLocaleString('zh-TW') : '';
+
+          html += '<div class="flex items-start gap-3 p-4 rounded-xl bg-surface-container-low/50 border border-outline-variant/20 hover:bg-surface-container-low transition-colors">';
+          html += '<span class="material-symbols-outlined text-xl mt-0.5 ' + (isNoCheckin ? 'text-red-500' : 'text-orange-500') + '">' + icon + '</span>';
+          html += '<div class="flex-1 min-w-0">';
+          html += '<div class="flex items-center gap-2 flex-wrap mb-1">';
+          html += '<span class="text-[10px] px-2 py-0.5 rounded-full font-bold ' + badgeBg + '">' + badgeText + '</span>';
+          html += '<span class="text-xs text-on-surface/50">' + escHtml(createdAt) + '</span>';
+          html += '</div>';
+          html += '<p class="text-sm font-bold text-on-surface">' + escHtml(n.user_name) + '</p>';
+          html += '<p class="text-xs text-moss-green">' + escHtml(n.room_name) + ' / ' + escHtml(n.slot_label) + ' / ' + escHtml(n.date) + '</p>';
+          html += '</div>';
+          html += '</div>';
+        });
+
+        container.innerHTML = html;
+
+        // Pagination
+        let pagHtml = '';
+        pagHtml += '<span class="text-xs text-moss-green">\u7B2C ' + data.page + ' / ' + data.pages + ' \u9801\uFF08\u5171 ' + data.total + ' \u7B46\uFF09</span>';
+        pagHtml += '<div class="flex gap-2">';
+        if (data.page > 1) {
+          pagHtml += '<button onclick="goNotifPage(' + (data.page - 1) + ')" class="px-3 py-1.5 rounded-full text-xs font-bold border border-outline-variant/30 hover:bg-primary-container transition-colors text-forest-green">\u4E0A\u4E00\u9801</button>';
+        }
+        if (data.page < data.pages) {
+          pagHtml += '<button onclick="goNotifPage(' + (data.page + 1) + ')" class="px-3 py-1.5 rounded-full text-xs font-bold border border-outline-variant/30 hover:bg-primary-container transition-colors text-forest-green">\u4E0B\u4E00\u9801</button>';
+        }
+        pagHtml += '</div>';
+        document.getElementById('notifPagination').innerHTML = pagHtml;
+      })
+      .catch(function() {
+        container.innerHTML = '<p class="text-center text-red-600 py-8">\u8F09\u5165\u5931\u6557</p>';
+      });
+  }
+
+  window.goNotifPage = function(page) {
+    notifPage = page;
+    fetchNotifications();
+  };
+
+  // ========== DEVICE MANAGEMENT ==========
+  function fetchDeviceStatus() {
+    const container = document.getElementById('deviceStatus');
+    container.innerHTML = '<p class="text-moss-green">\u8F09\u5165\u4E2D...</p>';
+
+    fetch('/api/admin/checkin-device')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!data.device) {
+          container.innerHTML = '<div class="space-y-2">'
+            + '<div class="flex items-center gap-2"><span class="material-symbols-outlined text-on-surface/40">devices</span><span class="text-sm text-on-surface/60">\u672A\u8A2D\u5B9A</span></div>'
+            + '<p class="text-xs text-moss-green/60">\u8ACB\u5728\u53F3\u5074\u8A2D\u5B9A\u88DD\u7F6E\u5E33\u865F\u5BC6\u78BC</p>'
+            + '</div>';
+          return;
+        }
+
+        const d = data.device;
+        const sessionStatus = d.has_session
+          ? '<span class="inline-flex items-center gap-1 text-xs font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>\u5DF2\u767B\u5165</span>'
+          : '<span class="inline-flex items-center gap-1 text-xs font-bold text-on-surface/50 bg-surface-container-high px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-on-surface/30"></span>\u672A\u767B\u5165</span>';
+        const createdAt = d.created_at ? new Date(d.created_at).toLocaleString('zh-TW') : '-';
+
+        let html = '<div class="space-y-4">';
+        html += '<div class="flex justify-between items-center"><span class="text-xs text-moss-green font-bold">\u5E33\u865F</span><span class="text-sm font-bold text-on-surface">' + escHtml(d.username) + '</span></div>';
+        html += '<div class="flex justify-between items-center"><span class="text-xs text-moss-green font-bold">\u72C0\u614B</span>' + sessionStatus + '</div>';
+        html += '<div class="flex justify-between items-center"><span class="text-xs text-moss-green font-bold">\u5EFA\u7ACB\u6642\u9593</span><span class="text-xs text-on-surface/70">' + escHtml(createdAt) + '</span></div>';
+        html += '</div>';
+
+        container.innerHTML = html;
+
+        // Pre-fill username
+        const usernameInput = document.getElementById('deviceUsername');
+        if (usernameInput && !usernameInput.value) {
+          usernameInput.value = d.username;
+        }
+      })
+      .catch(function() {
+        container.innerHTML = '<p class="text-red-600 text-sm">\u8F09\u5165\u5931\u6557</p>';
+      });
+  }
+
+  window.saveDeviceCredentials = function() {
+    const username = document.getElementById('deviceUsername').value.trim();
+    const password = document.getElementById('devicePassword').value.trim();
+    if (!username || !password) {
+      showToast('\u8ACB\u586B\u5165\u5E33\u865F\u548C\u5BC6\u78BC');
+      return;
+    }
+
+    fetch('/api/admin/checkin-device', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({username: username, password: password})
+    })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.success) {
+          showToast(data.message || '\u5DF2\u5132\u5B58');
+          document.getElementById('devicePassword').value = '';
+          fetchDeviceStatus();
+        } else {
+          showToast(data.error || '\u64CD\u4F5C\u5931\u6557');
+        }
+      })
+      .catch(function() { showToast('\u7DB2\u8DEF\u932F\u8AA4'); });
+  };
+
+  window.resetDevicePassword = function() {
+    const password = document.getElementById('deviceNewPassword').value.trim();
+    if (!password) {
+      showToast('\u8ACB\u586B\u5165\u65B0\u5BC6\u78BC');
+      return;
+    }
+
+    fetch('/api/admin/checkin-device/password', {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({password: password})
+    })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.success) {
+          showToast(data.message || '\u5BC6\u78BC\u5DF2\u91CD\u8A2D');
+          document.getElementById('deviceNewPassword').value = '';
+        } else {
+          showToast(data.error || '\u64CD\u4F5C\u5931\u6557');
+        }
+      })
+      .catch(function() { showToast('\u7DB2\u8DEF\u932F\u8AA4'); });
+  };
+
+  window.forceLogoutDevice = function() {
+    showConfirm('\u78BA\u8A8D\u5F37\u5236\u767B\u51FA', '\u78BA\u5B9A\u8981\u5F37\u5236\u767B\u51FA\u5831\u5230\u88DD\u7F6E\u55CE\uFF1F\u88DD\u7F6E\u5C07\u9700\u8981\u91CD\u65B0\u767B\u5165\u3002', function() {
+      fetch('/api/admin/checkin-device/session', { method: 'DELETE' })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (data.success) {
+            showToast(data.message || '\u5DF2\u5F37\u5236\u767B\u51FA');
+            fetchDeviceStatus();
+          } else {
+            showToast(data.error || '\u64CD\u4F5C\u5931\u6557');
+          }
+        })
+        .catch(function() { showToast('\u7DB2\u8DEF\u932F\u8AA4'); });
+    });
+  };
+
+  // ========== CONFIRM MODAL ==========
+  function showConfirm(title, body, onConfirm) {
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmBody').textContent = body;
+    document.getElementById('confirmModal').classList.remove('hidden');
+    pendingConfirmFn = onConfirm;
+  }
+
+  window.closeConfirmModal = function() {
+    document.getElementById('confirmModal').classList.add('hidden');
+    pendingConfirmFn = null;
+  };
+
+  window.confirmAction = function() {
+    if (pendingConfirmFn) pendingConfirmFn();
+    closeConfirmModal();
+  };
+
+  // ========== TOAST ==========
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.opacity = '1';
+    setTimeout(function() { t.style.opacity = '0'; }, 2500);
+  }
+
+  // ========== UTILITY ==========
+  function getTodayStr() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function escHtml(s) {
+    if (!s) return '';
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+})();
+</script>
+</body>
+</html>

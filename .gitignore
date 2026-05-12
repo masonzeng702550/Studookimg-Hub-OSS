@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtualenv
+venv/
+.venv/
+env/
+
+# Local config / secrets
+.env
+.env.local
+.env.*.local
+instance/
+
+# Databases
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Deploy
+.vercel
+.netlify
+
+# Tool caches (AI tooling, linters)
+.claude/
+.cursor/
+.aider*
+.copilot/

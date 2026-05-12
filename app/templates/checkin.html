@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html class="light" lang="zh-Hant">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>自習室 | 報到系統</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "forest-green": "#2D5A27",
+          "wood-brown": "#8B4513",
+          "soft-beige": "#F5F5DC",
+          "moss-green": "#4F7942",
+          "leaf-green": "#74B72E",
+          "earth-dark": "#3E2723",
+          "primary": "#2D5A27",
+          "primary-container": "#E8F5E9",
+          "on-primary-container": "#1B301A",
+          "secondary": "#8B4513",
+          "secondary-container": "#F0E6D2",
+          "on-secondary-container": "#3E2723",
+          "background": "#F5F5DC",
+          "surface": "#FDFDF5",
+          "surface-container": "#EFEBE0",
+          "surface-container-high": "#E7E2D1",
+          "surface-container-low": "#F9F8F0",
+          "on-background": "#2D2926",
+          "on-surface": "#2D2926",
+          "outline": "#7D7468",
+          "outline-variant": "#C8C2B7"
+        },
+        fontFamily: {
+          "headline": ["Noto Sans TC", "Plus Jakarta Sans"],
+          "body": ["Noto Sans TC", "Inter"],
+          "label": ["Noto Sans TC", "Work Sans"]
+        },
+        borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "2xl": "1rem", "3xl": "1.5rem", "full": "9999px"},
+      },
+    },
+  }
+</script>
+<style>
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+  body {
+    background-color: #F5F5DC;
+    background-image: radial-gradient(#E8E8CF 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  .hidden {
+    display: none !important;
+  }
+
+  /* Scanner frame corners */
+  .scan-frame {
+    position: relative;
+    width: 260px;
+    height: 260px;
+  }
+  @media (min-width: 768px) {
+    .scan-frame {
+      width: 320px;
+      height: 320px;
+    }
+  }
+  .scan-frame::before,
+  .scan-frame::after,
+  .scan-frame .corner-bl::before,
+  .scan-frame .corner-br::before {
+    content: '';
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    border-color: #2D5A27;
+    border-style: solid;
+    border-width: 0;
+  }
+  .scan-frame::before {
+    top: 0; left: 0;
+    border-top-width: 4px;
+    border-left-width: 4px;
+    border-top-left-radius: 16px;
+  }
+  .scan-frame::after {
+    top: 0; right: 0;
+    border-top-width: 4px;
+    border-right-width: 4px;
+    border-top-right-radius: 16px;
+  }
+  .scan-frame .corner-bl::before {
+    bottom: 0; left: 0;
+    border-bottom-width: 4px;
+    border-left-width: 4px;
+    border-bottom-left-radius: 16px;
+  }
+  .scan-frame .corner-br::before {
+    bottom: 0; right: 0;
+    border-bottom-width: 4px;
+    border-right-width: 4px;
+    border-bottom-right-radius: 16px;
+  }
+
+  /* Scan line animation */
+  .scan-line {
+    position: absolute;
+    left: 10%;
+    width: 80%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #2D5A27, transparent);
+    animation: scanMove 2.5s ease-in-out infinite;
+    box-shadow: 0 0 8px rgba(45, 90, 39, 0.5);
+  }
+  @keyframes scanMove {
+    0%, 100% { top: 10%; }
+    50% { top: 88%; }
+  }
+
+  /* Popup animations */
+  @keyframes popupEnter {
+    0% { opacity: 0; transform: scale(0.7); }
+    50% { transform: scale(1.05); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  .popup-enter {
+    animation: popupEnter 0.4s ease-out forwards;
+  }
+  @keyframes popupExit {
+    0% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(0.7); }
+  }
+  .popup-exit {
+    animation: popupExit 0.3s ease-in forwards;
+  }
+
+  /* Checkmark animation */
+  @keyframes checkDraw {
+    0% { stroke-dashoffset: 50; }
+    100% { stroke-dashoffset: 0; }
+  }
+  .checkmark-circle {
+    animation: popupEnter 0.4s ease-out forwards;
+  }
+  .checkmark-path {
+    stroke-dasharray: 50;
+    stroke-dashoffset: 50;
+    animation: checkDraw 0.5s 0.3s ease-out forwards;
+  }
+
+  /* Countdown ring */
+  @keyframes countdownRing {
+    0% { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: 113; }
+  }
+</style>
+</head>
+<body class="bg-background text-on-background font-body min-h-screen">
+
+<!-- ==================== LOGIN VIEW ==================== -->
+<div id="loginView" class="min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md">
+    <div class="bg-surface rounded-[32px] shadow-xl border border-outline-variant/20 p-8 md:p-12 text-center">
+      <!-- Icon -->
+      <div class="mb-6 flex justify-center">
+        <div class="w-20 h-20 md:w-24 md:h-24 bg-primary-container rounded-full flex items-center justify-center">
+          <span class="material-symbols-outlined text-forest-green" style="font-size: 48px;">qr_code_scanner</span>
+        </div>
+      </div>
+
+      <!-- Title -->
+      <h1 class="text-3xl md:text-4xl font-extrabold font-headline text-forest-green tracking-tight mb-1">自習室 報到系統</h1>
+      <p class="text-moss-green font-medium text-sm md:text-base mb-8">請輸入報到裝置帳號密碼</p>
+
+      <!-- Error area -->
+      <div id="loginError" class="hidden mb-6">
+        <div class="bg-red-50 text-red-700 border border-red-200 rounded-2xl px-4 py-3 text-sm font-medium">
+          <span id="loginErrorText"></span>
+        </div>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="space-y-4 text-left">
+        <div>
+          <label class="block text-sm font-medium text-on-surface/70 mb-1.5 ml-1">帳號</label>
+          <input type="text" id="loginUsername" required autocomplete="username"
+            class="w-full px-4 py-3 bg-surface-container-low border border-outline-variant/40 rounded-2xl text-on-surface placeholder-outline focus:outline-none focus:border-forest-green focus:ring-2 focus:ring-forest-green/20 transition-all text-sm"
+            placeholder="請輸入帳號"/>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-on-surface/70 mb-1.5 ml-1">密碼</label>
+          <input type="password" id="loginPassword" required autocomplete="current-password"
+            class="w-full px-4 py-3 bg-surface-container-low border border-outline-variant/40 rounded-2xl text-on-surface placeholder-outline focus:outline-none focus:border-forest-green focus:ring-2 focus:ring-forest-green/20 transition-all text-sm"
+            placeholder="請輸入密碼"/>
+        </div>
+        <div class="pt-2">
+          <button type="submit" id="loginBtn"
+            class="w-full px-6 py-3.5 bg-forest-green text-white rounded-full font-bold text-sm md:text-base transition-all hover:bg-moss-green hover:shadow-md active:scale-95 flex items-center justify-center gap-2">
+            <span class="material-symbols-outlined text-xl">login</span>
+            登入
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Footer --></div>
+</div>
+
+<!-- ==================== SCANNER VIEW ==================== -->
+<div id="scannerView" class="hidden min-h-screen flex flex-col">
+  <!-- Top Bar -->
+  <div class="bg-surface/80 backdrop-blur-md border-b border-outline-variant/20 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <span class="material-symbols-outlined text-forest-green text-3xl">qr_code_scanner</span>
+      <h1 class="text-lg md:text-xl font-bold font-headline text-forest-green">自習室 報到系統</h1>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="w-2.5 h-2.5 bg-leaf-green rounded-full animate-pulse"></span>
+      <span class="text-xs md:text-sm font-medium text-moss-green">已連線</span>
+    </div>
+  </div>
+
+  <!-- Camera Area -->
+  <div class="flex-1 flex flex-col items-center justify-center p-4 gap-6">
+    <!-- Viewfinder Container -->
+    <div class="relative w-full max-w-[400px] aspect-square bg-earth-dark rounded-3xl overflow-hidden shadow-2xl border-2 border-outline-variant/30">
+      <!-- Video feed -->
+      <video id="cameraVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover"></video>
+      <!-- Hidden canvas for QR processing -->
+      <canvas id="qrCanvas" class="hidden"></canvas>
+
+      <!-- Scan overlay -->
+      <div class="absolute inset-0 flex items-center justify-center">
+        <div class="scan-frame">
+          <div class="scan-line"></div>
+          <div class="corner-bl absolute bottom-0 left-0 w-full h-full pointer-events-none"></div>
+          <div class="corner-br absolute bottom-0 right-0 w-full h-full pointer-events-none"></div>
+        </div>
+      </div>
+
+      <!-- Camera off overlay -->
+      <div id="cameraOffOverlay" class="absolute inset-0 bg-earth-dark flex flex-col items-center justify-center gap-3">
+        <span class="material-symbols-outlined text-white/30" style="font-size: 64px;">videocam_off</span>
+        <p class="text-white/40 text-sm font-medium">正在啟動相機...</p>
+      </div>
+    </div>
+
+    <!-- Instruction text -->
+    <p class="text-moss-green font-medium text-sm md:text-base flex items-center gap-2">
+      <span class="material-symbols-outlined text-lg">center_focus_strong</span>
+      請將 QR Code 對準框框
+    </p>
+  </div>
+
+  <!-- Bottom Bar -->
+  <div class="bg-surface/80 backdrop-blur-md border-t border-outline-variant/20 px-4 py-4 flex justify-center">
+    <button id="cameraSwitchBtn" onclick="toggleCamera()"
+      class="w-14 h-14 md:w-16 md:h-16 bg-forest-green text-white rounded-full flex items-center justify-center shadow-lg hover:bg-moss-green active:scale-90 transition-all">
+      <span class="material-symbols-outlined text-2xl md:text-3xl">cameraswitch</span>
+    </button>
+  </div>
+</div>
+
+<!-- ==================== SUCCESS POPUP ==================== -->
+<div id="successPopup" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(0,0,0,0.5);">
+  <div id="successCard" class="bg-gradient-to-br from-forest-green to-moss-green rounded-[32px] shadow-2xl p-8 md:p-12 text-center text-white max-w-sm w-full popup-enter">
+    <!-- Checkmark -->
+    <div class="mb-6 flex justify-center">
+      <div class="w-24 h-24 md:w-28 md:h-28 bg-white/20 rounded-full flex items-center justify-center checkmark-circle">
+        <svg viewBox="0 0 52 52" class="w-16 h-16 md:w-20 md:h-20">
+          <circle cx="26" cy="26" r="24" fill="none" stroke="white" stroke-width="2" opacity="0.3"/>
+          <path class="checkmark-path" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M14 27 l8 8 16-16"/>
+        </svg>
+      </div>
+    </div>
+
+    <h2 class="text-3xl md:text-4xl font-extrabold font-headline mb-6">報到成功</h2>
+
+    <!-- Info -->
+    <div class="space-y-3 text-left bg-white/10 rounded-2xl p-5">
+      <div class="flex items-center gap-3">
+        <span class="material-symbols-outlined text-white/70">person</span>
+        <div>
+          <p class="text-white/60 text-xs">借用者</p>
+          <p id="successName" class="font-bold text-lg">—</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="material-symbols-outlined text-white/70">meeting_room</span>
+        <div>
+          <p class="text-white/60 text-xs">教室</p>
+          <p id="successRoom" class="font-bold text-lg">—</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="material-symbols-outlined text-white/70">schedule</span>
+        <div>
+          <p class="text-white/60 text-xs">時段</p>
+          <p id="successPeriod" class="font-bold text-lg">—</p>
+        </div>
+      </div>
+      <div id="successConsecutive" class="hidden flex items-center gap-3">
+        <span class="material-symbols-outlined text-white/70">date_range</span>
+        <div>
+          <p class="text-white/60 text-xs">連續時段</p>
+          <p id="successConsecutiveText" class="font-bold text-lg">—</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Countdown -->
+    <div class="mt-6 flex items-center justify-center gap-2 text-white/60 text-sm">
+      <div class="relative w-6 h-6">
+        <svg class="w-6 h-6 -rotate-90" viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="18" fill="none" stroke="white" stroke-width="2" opacity="0.2"/>
+          <circle id="successCountdownRing" cx="20" cy="20" r="18" fill="none" stroke="white" stroke-width="2"
+            stroke-dasharray="113" stroke-dashoffset="0" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span><span id="successCountdown">15</span> 秒後自動關閉</span>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ERROR POPUP ==================== -->
+<div id="errorPopup" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(0,0,0,0.5);">
+  <div id="errorCard" class="bg-gradient-to-br from-red-600 to-red-700 rounded-[32px] shadow-2xl p-8 md:p-12 text-center text-white max-w-sm w-full popup-enter">
+    <!-- X icon -->
+    <div class="mb-6 flex justify-center">
+      <div class="w-24 h-24 md:w-28 md:h-28 bg-white/20 rounded-full flex items-center justify-center">
+        <span class="material-symbols-outlined" style="font-size: 64px;">close</span>
+      </div>
+    </div>
+
+    <h2 class="text-3xl md:text-4xl font-extrabold font-headline mb-4">報到失敗</h2>
+    <p id="errorMessage" class="text-white/80 text-base md:text-lg font-medium bg-white/10 rounded-2xl px-5 py-4">未知錯誤</p>
+
+    <!-- Countdown -->
+    <div class="mt-6 flex items-center justify-center gap-2 text-white/60 text-sm">
+      <div class="relative w-6 h-6">
+        <svg class="w-6 h-6 -rotate-90" viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="18" fill="none" stroke="white" stroke-width="2" opacity="0.2"/>
+          <circle id="errorCountdownRing" cx="20" cy="20" r="18" fill="none" stroke="white" stroke-width="2"
+            stroke-dasharray="113" stroke-dashoffset="0" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span><span id="errorCountdown">15</span> 秒後自動關閉</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // ===================== STATE =====================
+  var sessionToken = localStorage.getItem('checkin_session_token');
+  var currentFacing = 'environment';
+  var currentStream = null;
+  var scanning = false;
+  var scanPaused = false;
+  var popupTimer = null;
+  var countdownInterval = null;
+  var animFrameId = null;
+
+  // ===================== DOM REFS =====================
+  var loginView = document.getElementById('loginView');
+  var scannerView = document.getElementById('scannerView');
+  var loginForm = document.getElementById('loginForm');
+  var loginError = document.getElementById('loginError');
+  var loginErrorText = document.getElementById('loginErrorText');
+  var loginUsername = document.getElementById('loginUsername');
+  var loginPassword = document.getElementById('loginPassword');
+  var loginBtn = document.getElementById('loginBtn');
+
+  var cameraVideo = document.getElementById('cameraVideo');
+  var qrCanvas = document.getElementById('qrCanvas');
+  var cameraOffOverlay = document.getElementById('cameraOffOverlay');
+
+  var successPopup = document.getElementById('successPopup');
+  var successCard = document.getElementById('successCard');
+  var successName = document.getElementById('successName');
+  var successRoom = document.getElementById('successRoom');
+  var successPeriod = document.getElementById('successPeriod');
+  var successConsecutive = document.getElementById('successConsecutive');
+  var successConsecutiveText = document.getElementById('successConsecutiveText');
+  var successCountdown = document.getElementById('successCountdown');
+  var successCountdownRing = document.getElementById('successCountdownRing');
+
+  var errorPopup = document.getElementById('errorPopup');
+  var errorCard = document.getElementById('errorCard');
+  var errorMessage = document.getElementById('errorMessage');
+  var errorCountdown = document.getElementById('errorCountdown');
+  var errorCountdownRing = document.getElementById('errorCountdownRing');
+
+  // ===================== VIEW SWITCHING =====================
+  function showLogin() {
+    loginView.classList.remove('hidden');
+    scannerView.classList.add('hidden');
+    stopCamera();
+  }
+
+  function showScanner() {
+    loginView.classList.add('hidden');
+    scannerView.classList.remove('hidden');
+    startCamera();
+  }
+
+  // ===================== AUTH =====================
+  function verifySession() {
+    if (!sessionToken) {
+      showLogin();
+      return;
+    }
+    fetch('/api/checkin/device/verify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + sessionToken
+      }
+    }).then(function(res) {
+      if (res.ok) {
+        showScanner();
+      } else {
+        localStorage.removeItem('checkin_session_token');
+        sessionToken = null;
+        showLogin();
+      }
+    }).catch(function() {
+      localStorage.removeItem('checkin_session_token');
+      sessionToken = null;
+      showLogin();
+    });
+  }
+
+  loginForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    loginError.classList.add('hidden');
+    loginBtn.disabled = true;
+
+    var username = loginUsername.value.trim();
+    var password = loginPassword.value;
+
+    if (!username || !password) {
+      showLoginError('請填寫帳號與密碼');
+      loginBtn.disabled = false;
+      return;
+    }
+
+    fetch('/api/checkin/device/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: username, password: password })
+    }).then(function(res) {
+      return res.json().then(function(data) {
+        return { ok: res.ok, data: data };
+      });
+    }).then(function(result) {
+      loginBtn.disabled = false;
+      if (result.ok && result.data.session_token) {
+        sessionToken = result.data.session_token;
+        localStorage.setItem('checkin_session_token', sessionToken);
+        showScanner();
+      } else {
+        showLoginError(result.data.message || result.data.error || '登入失敗，請重試');
+      }
+    }).catch(function() {
+      loginBtn.disabled = false;
+      showLoginError('網路錯誤，請稍後再試');
+    });
+  });
+
+  function showLoginError(msg) {
+    loginErrorText.textContent = msg;
+    loginError.classList.remove('hidden');
+  }
+
+  // ===================== CAMERA =====================
+  function startCamera() {
+    cameraOffOverlay.classList.remove('hidden');
+    var constraints = {
+      video: {
+        facingMode: currentFacing,
+        width: { ideal: 640 },
+        height: { ideal: 640 }
+      }
+    };
+
+    navigator.mediaDevices.getUserMedia(constraints).then(function(stream) {
+      currentStream = stream;
+      cameraVideo.srcObject = stream;
+      cameraVideo.onloadedmetadata = function() {
+        cameraVideo.play();
+        cameraOffOverlay.classList.add('hidden');
+        scanning = true;
+        scanPaused = false;
+        scanLoop();
+      };
+    }).catch(function(err) {
+      console.error('Camera error:', err);
+      cameraOffOverlay.querySelector('p').textContent = '無法啟動相機：' + err.message;
+    });
+  }
+
+  function stopCamera() {
+    scanning = false;
+    if (animFrameId) {
+      cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+    }
+    if (currentStream) {
+      currentStream.getTracks().forEach(function(track) {
+        track.stop();
+      });
+      currentStream = null;
+    }
+    cameraVideo.srcObject = null;
+  }
+
+  window.toggleCamera = function() {
+    currentFacing = currentFacing === 'environment' ? 'user' : 'environment';
+    stopCamera();
+    startCamera();
+  };
+
+  // ===================== QR SCAN LOOP =====================
+  function scanLoop() {
+    if (!scanning) return;
+
+    if (!scanPaused && cameraVideo.readyState === cameraVideo.HAVE_ENOUGH_DATA) {
+      var w = cameraVideo.videoWidth;
+      var h = cameraVideo.videoHeight;
+      if (w > 0 && h > 0) {
+        qrCanvas.width = w;
+        qrCanvas.height = h;
+        var ctx = qrCanvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(cameraVideo, 0, 0, w, h);
+        var imageData = ctx.getImageData(0, 0, w, h);
+        var code = jsQR(imageData.data, w, h, { inversionAttempts: 'dontInvert' });
+        if (code && code.data) {
+          handleQrCode(code.data);
+        }
+      }
+    }
+
+    animFrameId = requestAnimationFrame(scanLoop);
+  }
+
+  // ===================== QR VERIFY =====================
+  var lastScannedCode = '';
+  var lastScannedTime = 0;
+
+  function handleQrCode(data) {
+    // Debounce: same code within 16 seconds
+    var now = Date.now();
+    if (data === lastScannedCode && (now - lastScannedTime) < 16000) return;
+    if (scanPaused) return;
+
+    scanPaused = true;
+    lastScannedCode = data;
+    lastScannedTime = now;
+
+    fetch('/api/checkin/qr-verify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + sessionToken
+      },
+      body: JSON.stringify({ qr_data: data })
+    }).then(function(res) {
+      return res.json().then(function(d) {
+        return { ok: res.ok, data: d };
+      });
+    }).then(function(result) {
+      if (result.ok && result.data.success) {
+        showSuccess(result.data);
+      } else {
+        // If auth failed, go back to login
+        if (result.data.auth_error) {
+          localStorage.removeItem('checkin_session_token');
+          sessionToken = null;
+          showLogin();
+          return;
+        }
+        showError(result.data.message || result.data.error || '無法辨識此 QR Code');
+      }
+    }).catch(function() {
+      showError('網路錯誤，請稍後再試');
+    });
+  }
+
+  // ===================== SUCCESS POPUP =====================
+  function showSuccess(data) {
+    successName.textContent = data.borrower_name || '—';
+    successRoom.textContent = data.room_name || '—';
+    successPeriod.textContent = data.period || '—';
+
+    if (data.consecutive_count && data.consecutive_count > 1) {
+      successConsecutive.classList.remove('hidden');
+      successConsecutiveText.textContent = '連續 ' + data.consecutive_count + ' 個時段';
+    } else {
+      successConsecutive.classList.add('hidden');
+    }
+
+    successCard.classList.remove('popup-exit');
+    successCard.classList.add('popup-enter');
+    successPopup.classList.remove('hidden');
+
+    startCountdown(15, successCountdown, successCountdownRing, function() {
+      dismissSuccess();
+    });
+  }
+
+  function dismissSuccess() {
+    successCard.classList.remove('popup-enter');
+    successCard.classList.add('popup-exit');
+    setTimeout(function() {
+      successPopup.classList.add('hidden');
+      scanPaused = false;
+    }, 300);
+    clearPopupTimers();
+  }
+
+  // ===================== ERROR POPUP =====================
+  function showError(msg) {
+    errorMessage.textContent = msg;
+
+    errorCard.classList.remove('popup-exit');
+    errorCard.classList.add('popup-enter');
+    errorPopup.classList.remove('hidden');
+
+    startCountdown(15, errorCountdown, errorCountdownRing, function() {
+      dismissError();
+    });
+  }
+
+  function dismissError() {
+    errorCard.classList.remove('popup-enter');
+    errorCard.classList.add('popup-exit');
+    setTimeout(function() {
+      errorPopup.classList.add('hidden');
+      scanPaused = false;
+    }, 300);
+    clearPopupTimers();
+  }
+
+  // ===================== COUNTDOWN =====================
+  function startCountdown(seconds, textEl, ringEl, onDone) {
+    clearPopupTimers();
+    var remaining = seconds;
+    textEl.textContent = remaining;
+    ringEl.style.transition = 'none';
+    ringEl.style.strokeDashoffset = '0';
+
+    // Animate ring over total duration
+    requestAnimationFrame(function() {
+      ringEl.style.transition = 'stroke-dashoffset ' + seconds + 's linear';
+      ringEl.style.strokeDashoffset = '113';
+    });
+
+    countdownInterval = setInterval(function() {
+      remaining--;
+      textEl.textContent = remaining;
+      if (remaining <= 0) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+    }, 1000);
+
+    popupTimer = setTimeout(function() {
+      onDone();
+    }, seconds * 1000);
+  }
+
+  function clearPopupTimers() {
+    if (popupTimer) { clearTimeout(popupTimer); popupTimer = null; }
+    if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+  }
+
+  // ===================== DISMISS ON TAP =====================
+  successPopup.addEventListener('click', function(e) {
+    if (e.target === successPopup) dismissSuccess();
+  });
+  errorPopup.addEventListener('click', function(e) {
+    if (e.target === errorPopup) dismissError();
+  });
+
+  // ===================== INIT =====================
+  verifySession();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+flask
+flask-sqlalchemy
+flask-login
+authlib
+psycopg2-binary
+pg8000
+pywebpush
+python-dotenv
+requests
+pytz
+gunicorn
+qrcode[pil]

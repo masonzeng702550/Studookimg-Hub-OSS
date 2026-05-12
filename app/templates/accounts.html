@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html class="light" lang="zh-Hant">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>自習室 | 帳號管理</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "forest-green": "#2D5A27", "wood-brown": "#8B4513", "soft-beige": "#F5F5DC",
+          "moss-green": "#4F7942", "leaf-green": "#74B72E", "earth-dark": "#3E2723",
+          "primary": "#2D5A27", "primary-container": "#E8F5E9", "on-primary-container": "#1B301A",
+          "secondary": "#8B4513", "secondary-container": "#F0E6D2", "on-secondary-container": "#3E2723",
+          "background": "#F5F5DC", "surface": "#FDFDF5", "surface-container": "#EFEBE0",
+          "surface-container-high": "#E7E2D1", "surface-container-low": "#F9F8F0",
+          "on-background": "#2D2926", "on-surface": "#2D2926", "outline": "#7D7468", "outline-variant": "#C8C2B7"
+        },
+        fontFamily: {
+          "headline": ["Noto Sans TC", "Plus Jakarta Sans"],
+          "body": ["Noto Sans TC", "Inter"],
+        },
+        borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "2xl": "1rem", "3xl": "1.5rem", "full": "9999px"},
+      },
+    },
+  }
+</script>
+<style>
+  .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  body { background-color: #F5F5DC; background-image: radial-gradient(#E8E8CF 1px, transparent 1px); background-size: 20px 20px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body class="bg-background text-on-background font-body min-h-screen flex flex-col">
+
+<!-- Top Navigation Bar -->
+<nav class="bg-surface/90 backdrop-blur-md border-b border-outline-variant/30 sticky top-0 z-50">
+  <div class="flex justify-between items-center w-full px-4 md:px-8 py-4 max-w-[1440px] mx-auto">
+    <div class="flex items-center gap-3">
+      <button class="md:hidden p-2 text-forest-green" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')">
+        <span class="material-symbols-outlined text-2xl">menu</span>
+      </button>
+      <div class="text-xl md:text-2xl font-bold text-forest-green flex items-center gap-2 font-headline">
+        <span class="material-symbols-outlined text-2xl md:text-3xl">nature_people</span>
+        <span class="hidden sm:inline">自習室</span>
+      </div>
+    </div>
+    <div class="hidden md:flex gap-8 items-center font-bold text-base">
+      <a class="text-moss-green hover:text-forest-green transition-colors duration-300" href="/">首頁</a>
+      <a class="text-moss-green hover:text-forest-green transition-colors duration-300" href="/admin/logs">紀錄</a>
+      <a class="text-forest-green border-b-2 border-forest-green pb-1" href="/admin/accounts">帳號管理</a>
+    </div>
+    <div class="flex items-center gap-2 md:gap-4">
+      <a href="/auth/logout" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline-variant/30 hover:bg-red-50 hover:border-red-200 transition-colors text-moss-green hover:text-red-600" title="登出">
+        <span class="material-symbols-outlined text-lg">logout</span>
+        <span class="text-xs font-bold hidden sm:inline">登出</span>
+      </a>
+    </div>
+  </div>
+  <div class="hidden absolute top-full left-0 w-full bg-surface border-b border-outline-variant/30 md:hidden z-40" id="mobile-menu">
+    <div class="flex flex-col p-4 gap-4">
+      <a class="flex items-center gap-3 py-3 px-4 text-moss-green hover:bg-primary-container rounded-xl" href="/">
+        <span class="material-symbols-outlined">home</span> 首頁
+      </a>
+      <a class="flex items-center gap-3 py-3 px-4 text-moss-green hover:bg-primary-container rounded-xl" href="/admin/logs">
+        <span class="material-symbols-outlined">history</span> 紀錄
+      </a>
+      <a class="flex items-center gap-3 py-3 px-4 text-forest-green bg-primary-container rounded-xl font-bold" href="/admin/accounts">
+        <span class="material-symbols-outlined">manage_accounts</span> 帳號管理
+      </a>
+      <hr class="border-outline-variant/20"/>
+      <div class="px-4 py-2 flex items-center gap-3">
+        <span class="material-symbols-outlined text-forest-green text-3xl">account_circle</span>
+        <div class="text-sm">
+          <p class="font-bold text-forest-green">{{ current_user.name }}</p>
+          <p class="text-xs text-wood-brown/60">管理員</p>
+        </div>
+      </div>
+      <a class="flex items-center gap-3 py-3 px-4 text-red-600 hover:bg-red-50 rounded-xl" href="/auth/logout">
+        <span class="material-symbols-outlined">logout</span> 登出
+      </a>
+    </div>
+  </div>
+</nav>
+
+<div class="flex flex-1 max-w-[1440px] mx-auto w-full">
+  <!-- Sidebar -->
+  <aside class="hidden lg:flex h-[calc(100vh-80px)] w-64 flex-col gap-2 py-6 bg-surface-container/50 border-r border-outline-variant/20 sticky top-20 font-body text-sm">
+    <div class="px-6 mb-8">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="material-symbols-outlined text-forest-green text-4xl">account_circle</span>
+        <div>
+          <p class="font-bold text-forest-green">{{ current_user.name }}</p>
+          <p class="text-xs text-wood-brown/70">管理員</p>
+        </div>
+      </div>
+    </div>
+    <nav class="flex flex-col gap-1 flex-1">
+      <a class="flex items-center gap-3 py-3 px-6 text-moss-green hover:bg-primary-container rounded-r-full mr-4 transition-all" href="/">
+        <span class="material-symbols-outlined">calendar_month</span> 預約管理
+      </a>
+      <a class="flex items-center gap-3 py-3 px-6 text-moss-green hover:bg-primary-container rounded-r-full mr-4 transition-all" href="/admin/logs">
+        <span class="material-symbols-outlined">history</span> 紀錄
+      </a>
+      <a class="flex items-center gap-3 py-3 px-6 bg-forest-green text-white rounded-r-full mr-4 font-bold transition-all" href="/admin/accounts">
+        <span class="material-symbols-outlined">manage_accounts</span> 帳號管理
+      </a>
+    </nav>
+    <div class="px-6 mt-auto">
+      <a class="flex items-center gap-3 py-3 px-2 text-moss-green hover:text-red-600 transition-colors" href="/auth/logout">
+        <span class="material-symbols-outlined">logout</span> 登出
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-1 p-4 md:p-8 lg:p-12 overflow-x-hidden">
+    <header class="mb-8 md:mb-12">
+      <h1 class="text-3xl md:text-4xl font-extrabold font-headline text-forest-green tracking-tight mb-2">帳號管理</h1>
+      <p class="text-wood-brown/80 max-w-md text-sm md:text-base">管理使用者帳號權限，設定管理員、老師與學生角色。</p>
+    </header>
+
+    <!-- Role Legend -->
+    <div class="flex flex-wrap gap-3 mb-6">
+      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200">
+        <span class="material-symbols-outlined text-sm">shield_person</span> admin — 管理員
+      </span>
+      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-primary-container text-forest-green border border-forest-green/20">
+        <span class="material-symbols-outlined text-sm">school</span> teacher — 老師
+      </span>
+      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-secondary-container text-wood-brown border border-wood-brown/20">
+        <span class="material-symbols-outlined text-sm">person</span> student — 學生
+      </span>
+    </div>
+
+    <!-- Search & Filter -->
+    <section class="bg-white/80 rounded-2xl md:rounded-3xl p-4 md:p-6 shadow-sm border border-outline-variant/20 mb-6">
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+        <div class="flex-1 flex flex-col gap-1">
+          <label class="text-xs font-bold text-earth-dark">搜尋</label>
+          <input type="text" id="searchInput" placeholder="姓名或信箱" class="rounded-xl border-outline-variant/50 text-sm px-3 py-2.5 focus:ring-forest-green focus:border-forest-green">
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-bold text-earth-dark">角色篩選</label>
+          <select id="roleFilter" class="rounded-xl border-outline-variant/50 text-sm px-3 py-2.5 focus:ring-forest-green focus:border-forest-green">
+            <option value="">全部</option>
+            <option value="admin">admin</option>
+            <option value="teacher">teacher</option>
+            <option value="student">student</option>
+          </select>
+        </div>
+        <button class="px-6 py-2.5 bg-forest-green text-white rounded-full font-bold text-sm hover:bg-moss-green transition-colors active:scale-95" onclick="loadAccounts()">
+          <span class="material-symbols-outlined text-sm align-middle mr-0.5">search</span>搜尋
+        </button>
+      </div>
+    </section>
+
+    <!-- Accounts Table -->
+    <section class="bg-white/80 rounded-2xl md:rounded-3xl shadow-sm border border-outline-variant/20 overflow-hidden overflow-x-auto">
+      <table class="w-full">
+        <thead>
+          <tr class="bg-forest-green text-white">
+            <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider">姓名</th>
+            <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider">信箱</th>
+            <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider">目前角色</th>
+            <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider">最後登入</th>
+            <th class="px-4 py-3 text-center text-xs font-bold uppercase tracking-wider">變更角色</th>
+          </tr>
+        </thead>
+        <tbody id="accountsTableBody" class="divide-y divide-outline-variant/20">
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Accounts Cards (hidden, table shown for all) -->
+    <section class="hidden" id="accountsCards"></section>
+
+    <!-- No data -->
+    <div class="text-center text-moss-green/70 py-12 text-sm hidden" id="noData">
+      <span class="material-symbols-outlined text-4xl mb-2 block">group_off</span>
+      沒有符合條件的帳號
+    </div>
+
+    <!-- Pagination -->
+    <div class="flex justify-center gap-2 mt-6 flex-wrap" id="pagination"></div>
+  </main>
+</div>
+
+<!-- Toast -->
+<div class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-forest-green text-white px-6 py-3 rounded-full font-bold text-sm shadow-lg z-[80] transition-all duration-300 opacity-0 pointer-events-none" id="toast"></div>
+
+<!-- Footer -->
+<footer class="bg-surface-container/50 w-full mt-auto py-8 md:py-12 border-t border-outline-variant/20">
+  <div class="flex flex-col items-center justify-center gap-4 w-full px-8 max-w-[1440px] mx-auto text-center">
+    <div class="text-forest-green font-bold font-headline text-base md:text-lg">自習室預約系統</div></div>
+</footer>
+
+<script>
+(function() {
+  var ROLE_MAP = {
+    'admin': { text: 'admin', cls: 'bg-red-50 text-red-700', icon: 'shield_person' },
+    'teacher': { text: 'teacher', cls: 'bg-primary-container text-forest-green', icon: 'school' },
+    'student': { text: 'student', cls: 'bg-secondary-container text-wood-brown', icon: 'person' },
+  };
+  var currentPage = 1;
+
+  window.loadAccounts = function() {
+    var params = new URLSearchParams();
+    var search = document.getElementById('searchInput').value.trim();
+    var role = document.getElementById('roleFilter').value;
+    if (search) params.set('search', search);
+    if (role) params.set('role', role);
+    params.set('page', currentPage);
+    params.set('per_page', 20);
+
+    fetch('/api/admin/accounts?' + params.toString())
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        console.log('Accounts data:', data);
+        if (!data.users || data.users.length === 0) {
+          document.getElementById('noData').classList.remove('hidden');
+          return;
+        }
+        document.getElementById('noData').classList.add('hidden');
+        try {
+          renderTable(data.users);
+          renderCards(data.users);
+          renderPagination(data.page, data.pages);
+          console.log('Render complete, users:', data.users.length);
+        } catch(e) {
+          console.error('Render error:', e);
+        }
+      })
+      .catch(function(err) {
+        console.error('Fetch error:', err);
+        document.getElementById('noData').classList.remove('hidden');
+      });
+  };
+
+  function renderTable(users) {
+    var tbody = document.getElementById('accountsTableBody');
+    tbody.innerHTML = '';
+    users.forEach(function(u) {
+      var ri = ROLE_MAP[u.role] || ROLE_MAP['student'];
+      var tr = document.createElement('tr');
+      tr.className = 'hover:bg-primary-container/30 transition-colors text-sm';
+      tr.innerHTML =
+        '<td class="px-4 py-3 font-medium">' + esc(u.name) + '</td>' +
+        '<td class="px-4 py-3 text-on-surface/70 font-mono text-xs">' + esc(u.email) + '</td>' +
+        '<td class="px-4 py-3"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ' + ri.cls + '"><span class="material-symbols-outlined text-sm">' + ri.icon + '</span>' + ri.text + '</span></td>' +
+        '<td class="px-4 py-3 text-on-surface/50 text-xs">' + fmtDT(u.last_login) + '</td>' +
+        '<td class="px-4 py-3 text-center">' + roleButtons(u) + '</td>';
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderCards(users) {
+    var container = document.getElementById('accountsCards');
+    container.innerHTML = '';
+    users.forEach(function(u) {
+      var ri = ROLE_MAP[u.role] || ROLE_MAP['student'];
+      var card = document.createElement('div');
+      card.className = 'bg-white/80 rounded-2xl p-4 border border-outline-variant/20 shadow-sm';
+      card.innerHTML =
+        '<div class="flex justify-between items-start mb-3">' +
+          '<div>' +
+            '<div class="font-bold text-on-surface">' + esc(u.name) + '</div>' +
+            '<div class="text-[11px] text-on-surface/50 font-mono">' + esc(u.email) + '</div>' +
+          '</div>' +
+          '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ' + ri.cls + '"><span class="material-symbols-outlined text-sm">' + ri.icon + '</span>' + ri.text + '</span>' +
+        '</div>' +
+        '<div class="text-[11px] text-on-surface/50 mb-3">最後登入：' + fmtDT(u.last_login) + '</div>' +
+        '<div class="flex gap-2">' + roleButtons(u) + '</div>';
+      container.appendChild(card);
+    });
+  }
+
+  function roleButtons(u) {
+    var roles = ['admin', 'teacher', 'student'];
+    var html = '';
+    roles.forEach(function(r) {
+      var ri = ROLE_MAP[r];
+      if (r === u.role) {
+        html += '<button class="px-2.5 py-1 rounded-full text-[11px] font-bold ring-2 ring-offset-1 ' + ri.cls + ' ring-current cursor-default" disabled>' + r + '</button>';
+      } else {
+        html += '<button class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-outline-variant/30 text-on-surface/60 hover:' + ri.cls.split(' ')[0] + ' hover:text-on-surface transition-colors" onclick="changeRole(' + u.id + ',\'' + r + '\',\'' + esc(u.name) + '\')">' + r + '</button>';
+      }
+    });
+    return html;
+  }
+
+  window.changeRole = function(userId, newRole, userName) {
+    if (!confirm('確定要將 ' + userName + ' 的角色改為 ' + newRole + ' 嗎？')) return;
+
+    fetch('/api/admin/accounts/' + userId + '/role', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: newRole })
+    })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.success) {
+          showToast(userName + ' 已變更為 ' + newRole);
+          loadAccounts();
+        } else {
+          showToast(data.error || '變更失敗');
+        }
+      })
+      .catch(function() { showToast('變更失敗'); });
+  };
+
+  function renderPagination(page, pages) {
+    var container = document.getElementById('pagination');
+    container.innerHTML = '';
+    if (pages <= 1) return;
+    if (page > 1) addBtn(container, '上一頁', function() { currentPage = page - 1; loadAccounts(); });
+    for (var i = 1; i <= pages; i++) {
+      (function(p) {
+        var btn = document.createElement('button');
+        btn.textContent = p;
+        btn.className = 'w-8 h-8 rounded-full text-xs font-bold transition-colors ' +
+          (p === page ? 'bg-forest-green text-white' : 'bg-white border border-outline-variant/30 text-forest-green hover:bg-primary-container');
+        btn.onclick = function() { currentPage = p; loadAccounts(); };
+        container.appendChild(btn);
+      })(i);
+    }
+    if (page < pages) addBtn(container, '下一頁', function() { currentPage = page + 1; loadAccounts(); });
+  }
+
+  function addBtn(container, text, fn) {
+    var btn = document.createElement('button');
+    btn.textContent = text;
+    btn.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-outline-variant/30 text-forest-green hover:bg-primary-container transition-colors';
+    btn.onclick = fn;
+    container.appendChild(btn);
+  }
+
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.opacity = '1';
+    setTimeout(function() { t.style.opacity = '0'; }, 2500);
+  }
+
+  function fmtDT(iso) {
+    if (!iso) return '-';
+    var d = new Date(iso);
+    return d.getFullYear() + '/' + String(d.getMonth()+1).padStart(2,'0') + '/' + String(d.getDate()).padStart(2,'0') + ' ' +
+           String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  }
+
+  function esc(s) {
+    if (!s) return '';
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  // Init
+  loadAccounts();
+})();
+</script>
+</body>
+</html>

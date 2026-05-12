@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}自習室{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+    {% block head %}{% endblock %}
+</head>
+<body>
+    {% block navbar %}
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <a href="/">
+                <span class="navbar-logo">🌳</span>
+                <span class="navbar-title">自習室</span>
+            </a>
+        </div>
+        <div class="navbar-user">
+            {% if current_user.is_authenticated %}
+            <span class="user-name">{{ current_user.name }}</span>
+            {% if current_user.role == 'teacher' %}
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-outline">管理</a>
+            <a href="{{ url_for('admin.logs_page') }}" class="btn btn-sm btn-outline">日誌</a>
+            {% endif %}
+            <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline">登出</a>
+            {% endif %}
+        </div>
+    </nav>
+    {% endblock %}
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-messages">
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block scripts %}{% endblock %}
+    <script src="{{ url_for('static', filename='js/push.js') }}"></script>
+</body>
+</html>

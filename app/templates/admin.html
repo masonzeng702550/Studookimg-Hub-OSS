@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html class="light" lang="zh-Hant">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>自習室 | 老師老師管理</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "forest-green": "#2D5A27",
+          "wood-brown": "#8B4513",
+          "soft-beige": "#F5F5DC",
+          "moss-green": "#4F7942",
+          "leaf-green": "#74B72E",
+          "earth-dark": "#3E2723",
+          "primary": "#2D5A27",
+          "primary-container": "#E8F5E9",
+          "on-primary-container": "#1B301A",
+          "secondary": "#8B4513",
+          "secondary-container": "#F0E6D2",
+          "on-secondary-container": "#3E2723",
+          "background": "#F5F5DC",
+          "surface": "#FDFDF5",
+          "surface-container": "#EFEBE0",
+          "surface-container-high": "#E7E2D1",
+          "surface-container-low": "#F9F8F0",
+          "on-background": "#2D2926",
+          "on-surface": "#2D2926",
+          "outline": "#7D7468",
+          "outline-variant": "#C8C2B7"
+        },
+        fontFamily: {
+          "headline": ["Noto Sans TC", "Plus Jakarta Sans"],
+          "body": ["Noto Sans TC", "Inter"],
+          "label": ["Noto Sans TC", "Work Sans"]
+        },
+        borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "2xl": "1rem", "3xl": "1.5rem", "full": "9999px"},
+      },
+    },
+  }
+</script>
+<style>
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+  .glass-effect {
+    background: rgba(245, 245, 220, 0.7);
+    backdrop-filter: blur(12px);
+  }
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+  }
+  body {
+    background-color: #F5F5DC;
+    background-image: radial-gradient(#E8E8CF 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  .hidden {
+    display: none !important;
+  }
+  @media (max-width: 640px) {
+    .calendar-grid {
+      gap: 4px;
+    }
+    .calendar-day {
+      min-height: 80px;
+    }
+  }
+</style>
+</head>
+<body class="bg-background text-on-background font-body min-h-screen flex flex-col">
+
+<!-- Top Navigation Bar -->
+<nav class="bg-surface/90 backdrop-blur-md border-b border-outline-variant/30 sticky top-0 z-50">
+  <div class="flex justify-between items-center w-full px-4 md:px-8 py-4 max-w-[1440px] mx-auto">
+    <div class="flex items-center gap-3">
+      <button class="md:hidden p-2 text-forest-green" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')">
+        <span class="material-symbols-outlined text-2xl">menu</span>
+      </button>
+      <div class="text-xl md:text-2xl font-bold text-forest-green flex items-center gap-2 font-headline">
+        <span class="material-symbols-outlined text-2xl md:text-3xl">nature_people</span>
+        <span class="hidden sm:inline">自習室</span>
+      </div>
+    </div>
+    <div class="hidden md:flex gap-8 items-center font-bold text-base">
+      <a class="text-forest-green border-b-2 border-forest-green pb-1" href="/">首頁</a>
+      {% if current_user.role == 'admin' %}
+      <a class="text-moss-green hover:text-forest-green transition-colors duration-300" href="/admin/logs">紀錄</a>
+      <a class="text-moss-green hover:text-forest-green transition-colors duration-300" href="/admin/accounts">帳號管理</a>
+      {% endif %}
+    </div>
+    <div class="flex items-center gap-2 md:gap-4">
+      <button class="flex md:hidden items-center justify-center p-2 rounded-full bg-forest-green text-white shadow-sm" onclick="openDayModal(getTodayStr())">
+        <span class="material-symbols-outlined text-xl">add</span>
+      </button>
+      <button id="calSyncBtn" onclick="toggleCalendarSync()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline-variant/30 transition-colors text-moss-green hover:text-forest-green" title="同步行事曆">
+        <span class="material-symbols-outlined text-lg" id="calSyncIcon">sync_disabled</span>
+        <span class="text-xs font-bold hidden sm:inline" id="calSyncLabel">同步</span>
+      </button>
+      <a href="/auth/logout" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline-variant/30 hover:bg-red-50 hover:border-red-200 transition-colors text-moss-green hover:text-red-600" title="登出">
+        <span class="material-symbols-outlined text-lg">logout</span>
+        <span class="text-xs font-bold hidden sm:inline">登出</span>
+      </a>
+    </div>
+  </div>
+  <!-- Mobile Slide-out Menu -->
+  <div class="hidden absolute top-full left-0 w-full bg-surface border-b border-outline-variant/30 md:hidden z-40" id="mobile-menu">
+    <div class="flex flex-col p-4 gap-4">
+      <a class="flex items-center gap-3 py-3 px-4 text-forest-green bg-primary-container rounded-xl font-bold" href="/">
+        <span class="material-symbols-outlined">home</span> 首頁
+      </a>
+      {% if current_user.role == 'admin' %}
+      <a class="flex items-center gap-3 py-3 px-4 text-moss-green hover:bg-primary-container rounded-xl" href="/admin/logs">
+        <span class="material-symbols-outlined">history</span> 紀錄
+      </a>
+      <a class="flex items-center gap-3 py-3 px-4 text-moss-green hover:bg-primary-container rounded-xl" href="/admin/accounts">
+        <span class="material-symbols-outlined">manage_accounts</span> 帳號管理
+      </a>
+      {% endif %}
+      <hr class="border-outline-variant/20"/>
+      <div class="px-4 py-2 flex items-center gap-3">
+        <span class="material-symbols-outlined text-forest-green text-3xl">account_circle</span>
+        <div class="text-sm">
+          <p class="font-bold text-forest-green">{{ current_user.name }}</p>
+          <p class="text-xs text-wood-brown/60">管理員</p>
+        </div>
+      </div>
+      <a class="flex items-center gap-3 py-3 px-4 text-red-600 hover:bg-red-50 rounded-xl" href="/auth/logout">
+        <span class="material-symbols-outlined">logout</span> 登出
+      </a>
+    </div>
+  </div>
+</nav>
+
+<div class="flex flex-1 max-w-[1440px] mx-auto w-full">
+  <!-- Side Navigation Bar (Hidden on Mobile) -->
+  <aside class="hidden lg:flex h-[calc(100vh-80px)] w-64 flex-col gap-2 py-6 bg-surface-container/50 border-r border-outline-variant/20 sticky top-20 font-body text-sm">
+    <div class="px-6 mb-8">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="material-symbols-outlined text-forest-green text-4xl">account_circle</span>
+        <div>
+          <p class="font-bold text-forest-green">{{ current_user.name }}</p>
+          <p class="text-xs text-wood-brown/70">老師管理</p>
+        </div>
+      </div>
+      <button class="w-full py-2.5 px-4 bg-gradient-to-br from-forest-green to-moss-green text-white rounded-full font-bold shadow-md hover:shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2" onclick="openDayModal(getTodayStr())">
+        <span class="material-symbols-outlined text-sm">add</span>
+        新增預約
+      </button>
+    </div>
+    <nav class="flex flex-col gap-1 flex-1">
+      <a class="flex items-center gap-3 py-3 px-6 bg-forest-green text-white rounded-r-full mr-4 font-bold transition-all" href="/">
+        <span class="material-symbols-outlined">calendar_month</span>
+        預約管理
+      </a>
+      {% if current_user.role == 'admin' %}
+      <a class="flex items-center gap-3 py-3 px-6 text-moss-green hover:bg-primary-container rounded-r-full mr-4 transition-all" href="/admin/logs">
+        <span class="material-symbols-outlined">history</span>
+        紀錄
+      </a>
+      <a class="flex items-center gap-3 py-3 px-6 text-moss-green hover:bg-primary-container rounded-r-full mr-4 transition-all" href="/admin/accounts">
+        <span class="material-symbols-outlined">manage_accounts</span>
+        帳號管理
+      </a>
+      {% endif %}
+    </nav>
+    <div class="px-6 mt-auto">
+      <a class="flex items-center gap-3 py-3 px-2 text-moss-green hover:text-red-600 transition-colors" href="/auth/logout">
+        <span class="material-symbols-outlined">logout</span>
+        登出
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content Canvas -->
+  <main class="flex-1 p-4 md:p-8 lg:p-12 overflow-x-hidden">
+    <!-- Header Section -->
+    <header class="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-8 md:mb-12">
+      <div>
+        <h1 class="text-3xl md:text-4xl font-extrabold font-headline text-forest-green tracking-tight mb-2">空間預約管理</h1>
+        <p class="text-wood-brown/80 max-w-md text-sm md:text-base">在寧靜的自習室中，為您的課程安排最理想的自習空間。</p>
+      </div>
+      <!-- Month Switcher -->
+      <div class="flex items-center w-full md:w-auto justify-between bg-white/60 p-1.5 rounded-full shadow-sm border border-outline-variant/30">
+        <button class="p-2 hover:bg-primary-container rounded-full transition-colors text-forest-green" onclick="prevMonth()">
+          <span class="material-symbols-outlined">chevron_left</span>
+        </button>
+        <span id="monthLabel" class="px-4 md:px-6 font-headline font-bold text-forest-green whitespace-nowrap"></span>
+        <button class="p-2 hover:bg-primary-container rounded-full transition-colors text-forest-green" onclick="nextMonth()">
+          <span class="material-symbols-outlined">chevron_right</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Calendar Section -->
+    <section class="bg-white/80 rounded-2xl md:rounded-3xl p-3 md:p-6 shadow-sm border border-outline-variant/20">
+      <!-- Day Headers -->
+      <div class="calendar-grid mb-2 md:mb-4">
+        <div class="text-center font-label text-[10px] md:text-xs font-bold uppercase tracking-widest text-wood-brown/60 py-2">一</div>
+        <div class="text-center font-label text-[10px] md:text-xs font-bold uppercase tracking-widest text-wood-brown/60 py-2">二</div>
+        <div class="text-center font-label text-[10px] md:text-xs font-bold uppercase tracking-widest text-wood-brown/60 py-2">三</div>
+        <div class="text-center font-label text-[10px] md:text-xs font-bold uppercase tracking-widest text-wood-brown/60 py-2">四</div>
+        <div class="text-center font-label text-[10px] md:text-xs font-bold uppercase tracking-widest text-wood-brown/60 py-2">五</div>
+        <div class="text-center font-label text-[10px] md:text-xs font-bold uppercase tracking-widest text-secondary/60 py-2">六</div>
+        <div class="text-center font-label text-[10px] md:text-xs font-bold uppercase tracking-widest text-secondary/60 py-2">日</div>
+      </div>
+      <div class="calendar-grid" id="calendarGrid">
+        <!-- Dynamically generated -->
+      </div>
+    </section>
+
+    <!-- Batch Operation Panel -->
+    <section class="mt-8">
+      <button class="flex items-center gap-2 text-forest-green font-bold text-sm hover:text-moss-green transition-colors" onclick="document.getElementById('batchPanel').classList.toggle('hidden')">
+        <span class="material-symbols-outlined text-lg">tune</span>
+        批次操作
+        <span class="material-symbols-outlined text-lg" id="batchArrow">expand_more</span>
+      </button>
+      <div class="hidden mt-4 bg-white/80 rounded-2xl p-4 md:p-6 shadow-sm border border-outline-variant/20" id="batchPanel">
+        <div class="mb-4">
+          <label class="font-bold text-sm text-earth-dark mb-2 block">
+            教室
+            <label class="font-normal text-xs ml-2 text-moss-green">
+              <input type="checkbox" id="batchRoomAll" onchange="toggleAllChecks('batchRoom', this.checked)" class="mr-1"> 全選
+            </label>
+          </label>
+          <div class="flex flex-wrap gap-3" id="batchRoomChecks">
+            {% for room in rooms %}
+            <label class="flex items-center gap-1.5 text-sm text-on-surface cursor-pointer">
+              <input type="checkbox" class="batchRoom rounded border-outline-variant text-forest-green focus:ring-forest-green" value="{{ room.id }}"> {{ room.name }}
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="font-bold text-sm text-earth-dark mb-2 block">日期範圍</label>
+          <div class="flex items-center gap-2 flex-wrap">
+            <input type="date" id="batchStartDate" class="rounded-lg border-outline-variant/50 text-sm px-3 py-2 focus:ring-forest-green focus:border-forest-green">
+            <span class="text-sm text-moss-green">至</span>
+            <input type="date" id="batchEndDate" class="rounded-lg border-outline-variant/50 text-sm px-3 py-2 focus:ring-forest-green focus:border-forest-green">
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="font-bold text-sm text-earth-dark mb-2 block">
+            時段
+            <label class="font-normal text-xs ml-2 text-moss-green">
+              <input type="checkbox" id="batchSlotAll" onchange="toggleAllChecks('batchSlot', this.checked)" class="mr-1"> 全選
+            </label>
+          </label>
+          <div class="flex flex-wrap gap-3" id="batchSlotChecks">
+            {% for slot in time_slots %}
+            <label class="flex items-center gap-1.5 text-sm text-on-surface cursor-pointer">
+              <input type="checkbox" class="batchSlot rounded border-outline-variant text-forest-green focus:ring-forest-green" value="{{ slot.id }}"> {{ slot.label }}
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <button class="px-6 py-2.5 bg-forest-green text-white rounded-full font-bold text-sm hover:bg-moss-green transition-colors active:scale-95" onclick="batchToggle(true)">批次開啟</button>
+          <button class="px-6 py-2.5 bg-red-700 text-white rounded-full font-bold text-sm hover:bg-red-800 transition-colors active:scale-95" onclick="batchToggle(false)">批次關閉</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Booking Modal -->
+<div class="fixed inset-0 z-[60] flex items-center justify-center p-0 sm:p-4 md:p-8 hidden" id="booking-modal">
+  <div class="absolute inset-0 bg-earth-dark/60 backdrop-blur-sm" onclick="closeBookingModal()"></div>
+  <div class="relative w-full h-full sm:h-auto sm:max-w-5xl sm:max-h-[90vh] bg-surface sm:rounded-[32px] shadow-2xl overflow-hidden flex flex-col border-none sm:border border-outline-variant/30">
+    <!-- Modal Header -->
+    <div class="p-6 md:p-8 pb-4 flex justify-between items-center bg-surface sticky top-0 z-20">
+      <div>
+        <h2 class="text-2xl md:text-3xl font-extrabold font-headline text-forest-green">新增預約管理</h2>
+        <p class="text-wood-brown font-bold text-xs md:text-sm uppercase tracking-wider mt-1" id="modalDateLabel"></p>
+      </div>
+      <button class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-surface-container-high flex items-center justify-center text-forest-green hover:bg-secondary-container transition-colors active:scale-90" onclick="closeBookingModal()">
+        <span class="material-symbols-outlined text-2xl">close</span>
+      </button>
+    </div>
+    <!-- Modal Content - Table -->
+    <div class="flex-1 overflow-auto px-4 md:px-8 py-4 hide-scrollbar">
+      <div class="min-w-[600px]">
+        <table class="w-full border-separate border-spacing-x-1 border-spacing-y-2" id="modalTable">
+          <thead id="modalTableHead">
+          </thead>
+          <tbody id="modalTableBody">
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <!-- Modal Footer -->
+    <div class="p-6 md:p-8 border-t border-outline-variant/20 flex flex-col sm:flex-row justify-end gap-4 items-stretch sm:items-center bg-surface-container-low/30 sticky bottom-0 z-20">
+      <span class="text-moss-green font-bold text-sm text-center sm:text-left sm:mr-auto mb-2 sm:mb-0" id="modalSelectionInfo">已選擇 0 個時段</span>
+      <button class="w-full sm:w-auto px-10 py-3.5 bg-forest-green text-white rounded-full font-bold shadow-lg hover:shadow-xl transition-all active:scale-95" onclick="saveSelectedBookings()">儲存預約</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="fixed inset-0 z-[70] flex items-center justify-center p-4 hidden" id="confirmModal">
+  <div class="absolute inset-0 bg-earth-dark/60 backdrop-blur-sm" onclick="closeConfirmModal()"></div>
+  <div class="relative bg-surface rounded-[24px] shadow-2xl p-6 md:p-8 max-w-md w-full border border-outline-variant/30">
+    <h3 class="text-xl font-bold font-headline text-forest-green mb-3" id="confirmTitle">確認操作</h3>
+    <p class="text-sm text-on-surface mb-6 leading-relaxed whitespace-pre-line" id="confirmBody"></p>
+    <div class="flex justify-end gap-3">
+      <button class="px-5 py-2.5 rounded-full font-bold text-forest-green hover:bg-surface-container-high transition-colors" onclick="closeConfirmModal()">取消</button>
+      <button class="px-5 py-2.5 rounded-full font-bold text-white transition-colors" id="confirmBtn" onclick="confirmAction()">確認</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+
+<div class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-forest-green text-white px-6 py-3 rounded-full font-bold text-sm shadow-lg z-[80] transition-all duration-300 opacity-0 pointer-events-none" id="toast"></div>
+
+<!-- Footer -->
+<footer class="bg-surface-container/50 w-full mt-auto py-8 md:py-12 border-t border-outline-variant/20">
+  <div class="flex flex-col items-center justify-center gap-4 w-full px-8 max-w-[1440px] mx-auto text-center">
+    <div class="text-forest-green font-bold font-headline text-base md:text-lg">自習室預約系統</div></div>
+</footer>
+
+<script>
+(function() {
+  // ========== DATA FROM FLASK ==========
+  const ROOMS = [
+    {% for room in rooms %}
+    { id: {{ room.id }}, name: "{{ room.name }}" }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ];
+  const TIME_SLOTS = [
+    {% for slot in time_slots %}
+    { id: {{ slot.id }}, slot_number: {{ slot.slot_number }}, label: "{{ slot.label }}", start_time: "{{ slot.start_time }}", end_time: "{{ slot.end_time }}" }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ];
+
+  // ========== STATE ==========
+  const now = new Date();
+  let currentYear = now.getFullYear();
+  let currentMonth = now.getMonth() + 1;
+  let selectedDate = null;
+  let calendarData = {};
+  let selectedCells = new Map();
+  let cancelledBookings = new Set();
+  let pendingConfirmFn = null;
+  let modalRoomsData = {};
+
+  // ========== INIT ==========
+  updateMonthLabel();
+  fetchMonthData();
+
+  // ========== MONTH NAVIGATION ==========
+  window.prevMonth = function() {
+    currentMonth--;
+    if (currentMonth < 1) { currentMonth = 12; currentYear--; }
+    updateMonthLabel();
+    fetchMonthData();
+  };
+
+  window.nextMonth = function() {
+    currentMonth++;
+    if (currentMonth > 12) { currentMonth = 1; currentYear++; }
+    updateMonthLabel();
+    fetchMonthData();
+  };
+
+  function updateMonthLabel() {
+    document.getElementById('monthLabel').textContent = currentYear + '年 ' + String(currentMonth).padStart(2, '0') + '月';
+    const startStr = currentYear + '-' + String(currentMonth).padStart(2, '0') + '-01';
+    const endDay = new Date(currentYear, currentMonth, 0).getDate();
+    const endStr = currentYear + '-' + String(currentMonth).padStart(2, '0') + '-' + String(endDay).padStart(2, '0');
+    const batchStart = document.getElementById('batchStartDate');
+    const batchEnd = document.getElementById('batchEndDate');
+    if (batchStart) batchStart.value = startStr;
+    if (batchEnd) batchEnd.value = endStr;
+  }
+
+  // ========== FETCH MONTHLY DATA ==========
+  function fetchMonthData() {
+    calendarData = {};
+    let completed = 0;
+    const total = ROOMS.length;
+
+    if (total === 0) {
+      renderCalendar();
+      return;
+    }
+
+    ROOMS.forEach(function(room) {
+      fetch('/api/admin/bookings?room_id=' + room.id + '&year=' + currentYear + '&month=' + currentMonth)
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (data.dates) {
+            data.dates.forEach(function(dayInfo) {
+              if (!calendarData[dayInfo.date]) {
+                calendarData[dayInfo.date] = {
+                  is_weekend: dayInfo.is_weekend,
+                  bookingCount: 0,
+                  totalSlots: 0,
+                  openSlots: 0
+                };
+              }
+              if (dayInfo.slots) {
+                dayInfo.slots.forEach(function(slot) {
+                  calendarData[dayInfo.date].totalSlots++;
+                  if (slot.is_open) calendarData[dayInfo.date].openSlots++;
+                  if (slot.booking) calendarData[dayInfo.date].bookingCount++;
+                });
+              }
+            });
+          }
+          completed++;
+          if (completed === total) {
+            renderCalendar();
+          }
+        })
+        .catch(function() {
+          completed++;
+          if (completed === total) {
+            renderCalendar();
+          }
+        });
+    });
+  }
+
+  // ========== RENDER CALENDAR ==========
+  function renderCalendar() {
+    const grid = document.getElementById('calendarGrid');
+    grid.innerHTML = '';
+
+    const firstDay = new Date(currentYear, currentMonth - 1, 1);
+    let startWeekday = firstDay.getDay();
+    // Convert to Monday-start: Mon=0, Tue=1, ..., Sun=6
+    startWeekday = (startWeekday + 6) % 7;
+
+    const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
+    const todayStr = getTodayStr();
+
+    // Blank cells for offset
+    for (let i = 0; i < startWeekday; i++) {
+      const blank = document.createElement('div');
+      blank.className = 'calendar-day h-20 md:h-40 bg-surface-container-low/30 rounded-lg md:rounded-2xl opacity-40';
+      grid.appendChild(blank);
+    }
+
+    // Day cells
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateStr = currentYear + '-' + String(currentMonth).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+      const dateObj = new Date(currentYear, currentMonth - 1, day);
+      const weekday = (dateObj.getDay() + 6) % 7; // Mon=0 ... Sun=6
+      const isWeekend = weekday >= 5;
+      const isToday = dateStr === todayStr;
+      const info = calendarData[dateStr];
+      const bookingCount = info ? info.bookingCount : 0;
+      const totalSlots = info ? info.totalSlots : 0;
+      const openSlots = info ? info.openSlots : 0;
+      const isFull = totalSlots > 0 && bookingCount >= openSlots && openSlots > 0;
+
+      const cell = document.createElement('div');
+      cell.className = 'calendar-day h-20 md:h-40 ';
+
+      if (isWeekend) {
+        cell.className += 'bg-surface-container-low/30 rounded-lg md:rounded-2xl opacity-40 cursor-not-allowed p-2 md:p-3';
+      } else if (isToday) {
+        cell.className += 'bg-secondary-container rounded-lg md:rounded-2xl p-2 md:p-3 border-2 border-wood-brown/20 group hover:translate-y-[-2px] transition-all cursor-pointer';
+      } else if (isFull) {
+        cell.className += 'bg-primary-container rounded-lg md:rounded-2xl p-2 md:p-3 border-2 border-forest-green/20 cursor-pointer group hover:translate-y-[-2px] transition-all';
+      } else {
+        cell.className += 'bg-surface-container-low rounded-lg md:rounded-2xl p-2 md:p-3 group hover:bg-forest-green transition-all cursor-pointer border border-transparent hover:border-forest-green';
+      }
+
+      let html = '';
+
+      if (isToday) {
+        html += '<div class="flex justify-between items-start">';
+        html += '<span class="font-headline font-bold text-sm md:text-lg text-wood-brown">' + String(day).padStart(2, '0') + '</span>';
+        html += '<span class="text-[8px] md:text-[10px] bg-wood-brown text-white px-1.5 md:px-2 py-0.5 rounded-full font-bold whitespace-nowrap">今天</span>';
+        html += '</div>';
+      } else if (isWeekend) {
+        html += '<span class="font-headline font-bold text-sm md:text-lg text-on-surface/30">' + String(day).padStart(2, '0') + '</span>';
+      } else if (isFull) {
+        html += '<span class="font-headline font-bold text-sm md:text-lg text-forest-green">' + String(day).padStart(2, '0') + '</span>';
+        html += '<div class="mt-1 md:mt-2 text-[8px] md:text-[10px] text-forest-green font-bold">全滿</div>';
+      } else {
+        html += '<span class="font-headline font-bold text-sm md:text-lg text-forest-green group-hover:text-white">' + String(day).padStart(2, '0') + '</span>';
+      }
+
+      if (!isWeekend && !isFull && bookingCount > 0) {
+        var dotCount = Math.min(bookingCount, 4);
+        html += '<div class="mt-1 md:mt-2 flex flex-wrap gap-0.5 md:gap-1">';
+        for (let d = 0; d < dotCount; d++) {
+          html += '<span class="w-1 md:w-1.5 h-1 md:h-1.5 rounded-full bg-wood-brown group-hover:bg-white"></span>';
+        }
+        html += '</div>';
+        if (bookingCount > 4) {
+          html += '<div class="hidden md:block mt-1 text-[10px] font-bold text-moss-green group-hover:text-white">' + bookingCount + ' 筆</div>';
+        }
+      }
+
+      cell.innerHTML = html;
+
+      if (!isWeekend) {
+        (function(ds) {
+          cell.addEventListener('click', function() {
+            openDayModal(ds);
+          });
+        })(dateStr);
+      }
+
+      grid.appendChild(cell);
+    }
+
+    // Trailing blank cells
+    const totalCells = startWeekday + daysInMonth;
+    const remainder = totalCells % 7;
+    if (remainder > 0) {
+      for (let i = 0; i < 7 - remainder; i++) {
+        const blank = document.createElement('div');
+        blank.className = 'calendar-day h-20 md:h-40 bg-surface-container-low/30 rounded-lg md:rounded-2xl opacity-40';
+        grid.appendChild(blank);
+      }
+    }
+  }
+
+  // ========== OPEN DAY MODAL ==========
+  window.openDayModal = function(dateStr) {
+    selectedDate = dateStr;
+    selectedCells = new Map();
+    cancelledBookings = new Set();
+    modalRoomsData = {};
+    updateSelectionInfo();
+
+    const parts = dateStr.split('-');
+    document.getElementById('modalDateLabel').textContent = parts[0] + '年 ' + parts[1] + '月 ' + parts[2] + '日';
+
+    // Build table header
+    const thead = document.getElementById('modalTableHead');
+    let headHtml = '<tr><th class="sticky top-0 bg-surface z-10 p-2"></th>';
+    ROOMS.forEach(function(room) {
+      headHtml += '<th class="sticky top-0 bg-surface z-10 p-2 font-headline font-bold text-forest-green text-center text-sm">' + escHtml(room.name) + '</th>';
+    });
+    headHtml += '</tr>';
+    thead.innerHTML = headHtml;
+
+    document.getElementById('modalTableBody').innerHTML = '<tr><td colspan="' + (ROOMS.length + 1) + '" class="text-center py-8 text-moss-green">載入中...</td></tr>';
+    document.getElementById('booking-modal').classList.remove('hidden');
+
+    // Fetch data for all rooms
+    let completed = 0;
+    ROOMS.forEach(function(room) {
+      fetch('/api/admin/bookings?room_id=' + room.id + '&year=' + parseInt(parts[0]) + '&month=' + parseInt(parts[1]))
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (data.dates) {
+            const dayData = data.dates.find(function(d) { return d.date === dateStr; });
+            if (dayData) {
+              modalRoomsData[room.id] = dayData.slots || [];
+            } else {
+              modalRoomsData[room.id] = [];
+            }
+          } else {
+            modalRoomsData[room.id] = [];
+          }
+          completed++;
+          if (completed === ROOMS.length) {
+            renderModalTable();
+          }
+        })
+        .catch(function() {
+          modalRoomsData[room.id] = [];
+          completed++;
+          if (completed === ROOMS.length) {
+            renderModalTable();
+          }
+        });
+    });
+  };
+
+  // ========== RENDER MODAL TABLE ==========
+  function renderModalTable() {
+    const tbody = document.getElementById('modalTableBody');
+    let html = '';
+
+    TIME_SLOTS.forEach(function(slot, idx) {
+      const rowBg = idx % 2 === 0 ? 'bg-surface-container-low/50' : 'bg-white';
+      html += '<tr class="' + rowBg + '">';
+      html += '<td class="p-2 text-[10px] md:text-xs font-bold text-moss-green whitespace-nowrap leading-tight">';
+      html += escHtml(slot.start_time) + '-' + escHtml(slot.end_time);
+      html += '<br/><span class="text-[8px] md:text-[10px] opacity-70">' + escHtml(slot.label) + '</span>';
+      html += '</td>';
+
+      ROOMS.forEach(function(room) {
+        const roomSlots = modalRoomsData[room.id] || [];
+        const slotData = roomSlots.find(function(s) { return s.slot_id === slot.id; });
+
+        html += '<td class="p-1">';
+
+        if (!slotData) {
+          // No data available (weekend or no slot data)
+          html += '<button class="w-full h-10 md:h-12 rounded-lg bg-surface-container-high cursor-not-allowed opacity-50"></button>';
+        } else if (!slotData.is_open) {
+          // Slot is closed
+          html += '<button class="w-full h-10 md:h-12 rounded-lg bg-wood-brown text-white flex items-center justify-center shadow-sm cursor-pointer hover:opacity-80 transition-opacity" onclick="toggleSlotFromModal(' + room.id + ',' + slot.id + ',true)" title="點擊開啟此時段">';
+          html += '<span class="material-symbols-outlined text-sm">lock</span>';
+          html += '</button>';
+        } else if (slotData.booking) {
+          // Slot is booked — click to toggle cancel mark
+          var qEmoji = slotData.booking.is_quiet ? ' \ud83e\udd2b' : '';
+          var isCancelling = cancelledBookings.has(slotData.booking.id);
+          if (isCancelling) {
+            html += '<button class="w-full h-10 md:h-12 rounded-lg bg-red-100 border-2 border-red-400 text-red-700 flex flex-col items-center justify-center shadow-sm hover:opacity-90 transition-opacity" onclick="toggleCancelBooking(' + slotData.booking.id + ')" title="已標記取消 — 點擊復原">';
+            html += '<span class="text-[8px] md:text-[10px] font-bold leading-tight truncate max-w-full px-1 line-through">' + escHtml(slotData.booking.user_name) + qEmoji + '</span>';
+            html += '</button>';
+          } else {
+            html += '<button class="w-full h-10 md:h-12 rounded-lg bg-forest-green text-white flex flex-col items-center justify-center shadow-sm hover:opacity-90 transition-opacity" onclick="toggleCancelBooking(' + slotData.booking.id + ')" title="借用者：' + escAttr(slotData.booking.user_name) + ' — 點擊標記取消">';
+            html += '<span class="text-[8px] md:text-[10px] font-bold leading-tight truncate max-w-full px-1">' + escHtml(slotData.booking.user_name) + qEmoji + '</span>';
+            html += '</button>';
+          }
+        } else {
+          // Slot is available — three-state toggle
+          const cellKey = room.id + '-' + slot.id;
+          const cellState = selectedCells.get(cellKey);
+          var cellClass, cellContent;
+          if (cellState === 'quiet') {
+            cellClass = 'bg-secondary-container ring-2 ring-wood-brown';
+            cellContent = '\ud83e\udd2b';
+          } else if (cellState === 'normal') {
+            cellClass = 'bg-primary-container/70 ring-2 ring-forest-green';
+            cellContent = '';
+          } else {
+            cellClass = 'bg-white hover:bg-primary-container/50';
+            cellContent = '';
+          }
+          html += '<button class="w-full h-10 md:h-12 rounded-lg border border-outline-variant/30 transition-colors active:bg-primary-container ' + cellClass + ' flex items-center justify-center text-sm" onclick="toggleCellSelection(' + room.id + ',' + slot.id + ')" id="cell-' + room.id + '-' + slot.id + '">' + cellContent + '</button>';
+        }
+
+        html += '</td>';
+      });
+
+      html += '</tr>';
+    });
+
+    tbody.innerHTML = html;
+  }
+
+  // ========== CELL SELECTION ==========
+  window.toggleCellSelection = function(roomId, slotId) {
+    const key = roomId + '-' + slotId;
+    const btn = document.getElementById('cell-' + roomId + '-' + slotId);
+    const current = selectedCells.get(key);
+    const base = 'w-full h-10 md:h-12 rounded-lg border border-outline-variant/30 transition-colors active:bg-primary-container flex items-center justify-center text-sm ';
+    if (!current) {
+      selectedCells.set(key, 'normal');
+      if (btn) { btn.className = base + 'bg-primary-container/70 ring-2 ring-forest-green'; btn.textContent = ''; }
+    } else if (current === 'normal') {
+      selectedCells.set(key, 'quiet');
+      if (btn) { btn.className = base + 'bg-secondary-container ring-2 ring-wood-brown'; btn.textContent = '\ud83e\udd2b'; }
+    } else {
+      selectedCells.delete(key);
+      if (btn) { btn.className = base + 'bg-white hover:bg-primary-container/50'; btn.textContent = ''; }
+    }
+    updateSelectionInfo();
+    renderModalTable();
+  };
+
+  // ========== TOGGLE CANCEL BOOKING ==========
+  window.toggleCancelBooking = function(bookingId) {
+    if (cancelledBookings.has(bookingId)) {
+      cancelledBookings.delete(bookingId);
+    } else {
+      cancelledBookings.add(bookingId);
+    }
+    updateSelectionInfo();
+    renderModalTable();
+  };
+
+  function updateSelectionInfo() {
+    var parts = [];
+    if (selectedCells.size > 0) {
+      var quiet = 0;
+      selectedCells.forEach(function(v) { if (v === 'quiet') quiet++; });
+      var t = '新增 ' + selectedCells.size + ' 個';
+      if (quiet > 0) t += '（含 ' + quiet + ' 個🤫）';
+      parts.push(t);
+    }
+    if (cancelledBookings.size > 0) {
+      parts.push('取消 ' + cancelledBookings.size + ' 個');
+    }
+    var text = parts.length > 0 ? parts.join('、') : '點擊格子選擇時段';
+    document.getElementById('modalSelectionInfo').textContent = text;
+  }
+
+  // ========== SAVE ALL CHANGES ==========
+  window.saveSelectedBookings = function() {
+    var createEntries = Array.from(selectedCells.entries());
+    var cancelIds = Array.from(cancelledBookings);
+    var totalOps = createEntries.length + cancelIds.length;
+
+    if (totalOps === 0) {
+      showToast('請先選擇時段');
+      return;
+    }
+
+    var completed = 0;
+    var createSuccess = 0;
+    var cancelSuccess = 0;
+    var errors = [];
+
+    function checkDone() {
+      completed++;
+      if (completed === totalOps) {
+        selectedCells = new Map();
+        cancelledBookings = new Set();
+        closeBookingModal();
+        fetchMonthData();
+        var msgs = [];
+        if (createSuccess > 0) msgs.push('新增 ' + createSuccess + ' 個');
+        if (cancelSuccess > 0) msgs.push('取消 ' + cancelSuccess + ' 個');
+        if (msgs.length > 0) showToast('已儲存：' + msgs.join('、'));
+        if (errors.length > 0) {
+          setTimeout(function() { showToast(errors[0]); }, msgs.length > 0 ? 2500 : 0);
+        }
+      }
+    }
+
+    createEntries.forEach(function(entry) {
+      var key = entry[0], mode = entry[1];
+      var parts = key.split('-');
+      fetch('/api/admin/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ room_id: parseInt(parts[0]), date: selectedDate, slot_id: parseInt(parts[1]), is_quiet: mode === 'quiet', sync_calendar: calSyncEnabled })
+      })
+        .then(function(r) { return r.json(); })
+        .then(function(data) { if (data.success) createSuccess++; else errors.push(data.error || '借用失敗'); checkDone(); })
+        .catch(function() { errors.push('網路錯誤'); checkDone(); });
+    });
+
+    cancelIds.forEach(function(bookingId) {
+      fetch('/api/admin/bookings/' + bookingId, { method: 'DELETE' })
+        .then(function(r) { return r.json(); })
+        .then(function(data) { if (data.success) cancelSuccess++; else errors.push(data.error || '取消失敗'); checkDone(); })
+        .catch(function() { errors.push('網路錯誤'); checkDone(); });
+    });
+  };
+
+  // ========== TOGGLE SLOT FROM MODAL ==========
+  window.toggleSlotFromModal = function(roomId, slotId, isOpen) {
+    const actionText = isOpen ? '開啟' : '關閉';
+    fetch('/api/admin/slots/toggle', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ room_id: roomId, date: selectedDate, slot_id: slotId, is_open: isOpen })
+    })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.success) {
+          showToast('已' + actionText + '時段');
+          openDayModal(selectedDate);
+          fetchMonthData();
+        } else {
+          showToast(data.error || '操作失敗');
+        }
+      })
+      .catch(function() { showToast('操作失敗'); });
+  };
+
+  // ========== CLOSE BOOKING MODAL ==========
+  window.closeBookingModal = function() {
+    document.getElementById('booking-modal').classList.add('hidden');
+    selectedCells = new Map();
+    cancelledBookings = new Set();
+  };
+
+  // ========== BATCH OPERATIONS ==========
+  window.toggleAllChecks = function(cls, checked) {
+    document.querySelectorAll('.' + cls).forEach(function(cb) { cb.checked = checked; });
+  };
+
+  window.batchToggle = function(isOpen) {
+    const roomIds = Array.from(document.querySelectorAll('.batchRoom:checked')).map(function(cb) { return parseInt(cb.value); });
+    const slotIds = Array.from(document.querySelectorAll('.batchSlot:checked')).map(function(cb) { return parseInt(cb.value); });
+    const startDate = document.getElementById('batchStartDate').value;
+    const endDate = document.getElementById('batchEndDate').value;
+
+    if (roomIds.length === 0) { showToast('請選擇至少一間教室'); return; }
+    if (slotIds.length === 0) { showToast('請選擇至少一個時段'); return; }
+    if (!startDate || !endDate) { showToast('請選擇日期範圍'); return; }
+
+    const actionText = isOpen ? '開啟' : '關閉';
+    const summary = '將批次' + actionText + ' ' + roomIds.length + ' 間教室、' + slotIds.length + ' 個時段\n日期範圍：' + startDate + ' 至 ' + endDate;
+
+    showConfirm('確認批次' + actionText, summary, !isOpen, function() {
+      fetch('/api/admin/slots/batch', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ room_ids: roomIds, start_date: startDate, end_date: endDate, slot_ids: slotIds, is_open: isOpen })
+      })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (data.success) {
+            showToast('已更新 ' + data.count + ' 個時段');
+            fetchMonthData();
+          } else {
+            showToast(data.error || '操作失敗');
+          }
+        })
+        .catch(function() { showToast('操作失敗'); });
+    });
+  };
+
+  // ========== CONFIRM MODAL ==========
+  function showConfirm(title, body, danger, onConfirm) {
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmBody').textContent = body;
+    const btn = document.getElementById('confirmBtn');
+    btn.className = 'px-5 py-2.5 rounded-full font-bold text-white transition-colors ' + (danger ? 'bg-red-700 hover:bg-red-800' : 'bg-forest-green hover:bg-moss-green');
+    document.getElementById('confirmModal').classList.remove('hidden');
+    pendingConfirmFn = onConfirm;
+  }
+
+  window.closeConfirmModal = function() {
+    document.getElementById('confirmModal').classList.add('hidden');
+    pendingConfirmFn = null;
+  };
+
+  window.confirmAction = function() {
+    if (pendingConfirmFn) {
+      pendingConfirmFn();
+    }
+    closeConfirmModal();
+  };
+
+  // ========== TOAST ==========
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.opacity = '1';
+    setTimeout(function() { t.style.opacity = '0'; }, 2500);
+  }
+
+  // ========== UTILITY ==========
+  window.getTodayStr = function() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+
+  function escHtml(s) {
+    if (!s) return '';
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  function escAttr(s) {
+    if (!s) return '';
+    return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // ========== CALENDAR SYNC TOGGLE ==========
+  var calSyncEnabled = localStorage.getItem('calSyncEnabled') === 'true';
+  updateCalSyncUI();
+
+  function updateCalSyncUI() {
+    var btn = document.getElementById('calSyncBtn');
+    var icon = document.getElementById('calSyncIcon');
+    var label = document.getElementById('calSyncLabel');
+    if (calSyncEnabled) {
+      btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-forest-green bg-primary-container transition-colors text-forest-green';
+      icon.textContent = 'sync';
+      label.textContent = '已同步';
+    } else {
+      btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline-variant/30 transition-colors text-moss-green hover:text-forest-green';
+      icon.textContent = 'sync_disabled';
+      label.textContent = '同步';
+    }
+  }
+
+  window.toggleCalendarSync = function() {
+    calSyncEnabled = !calSyncEnabled;
+    localStorage.setItem('calSyncEnabled', calSyncEnabled);
+    updateCalSyncUI();
+    if (calSyncEnabled) {
+      showToast('已開啟行事曆同步，預約將自動同步到 Google Calendar');
+    } else {
+      showToast('已關閉行事曆同步');
+    }
+  };
+})();
+</script>
+<script src="{{ url_for('static', filename='js/push.js') }}"></script>
+</body>
+</html>
